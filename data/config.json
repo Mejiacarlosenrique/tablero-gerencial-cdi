@@ -1,5 +1,5 @@
 {
-  "_instrucciones": "Edita este archivo para cambiar la TRM o la inversión de un proyecto. moneda: COP o USD.",
+  "_instrucciones": "Edita este archivo para cambiar la TRM, la inversión de un proyecto o la fecha de corte (hasta). moneda: COP o USD.",
   "trm": 3495.77,
   "trm_fuente": "Superfinanciera, vigente 2026-12-01",
   "datos_al": "2026-12-01",
@@ -39,5 +39,6 @@
       "fecha": "2026-11-01",
       "nota": "Noviembre: workshops 27-30, diagnóstico y webinar (informe por fuente)"
     }
-  ]
+  ],
+  "hasta": "2026-11-30"
 }

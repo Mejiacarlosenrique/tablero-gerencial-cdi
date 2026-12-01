@@ -33,7 +33,7 @@ Tablero de resultados comerciales y financieros de Círculo de Importadores: ven
 | `data/fuentes.json` | Informe VSL por fuente (workshops, webinar, diagnóstico, orgánico) |
 | `data/grou.json` | Resumen del export de Grou por proyecto (28-oct al 30-nov) |
 | `data/trm.json` | TRM oficial de la Superfinanciera (datos.gov.co) |
-| `data/config.json` | **TRM usada e inversión de cada proyecto: edítalo aquí** |
+| `data/config.json` | **TRM usada, inversión de cada proyecto y fecha de corte (`hasta`): edítalo aquí** |
 
 ## Cambiar la inversión o la TRM
 
@@ -56,4 +56,4 @@ El tablero está publicado en GitHub Pages: https://mejiacarlosenrique.github.io
 
 El repositorio y la página son **públicos** e incluyen nombres de clientes y montos: cualquiera con el enlace puede verlos.
 
-Datos de Sales al 1-dic-2026.
+Periodo: 29-oct al 30-nov-2026 (datos de Sales al 1-dic-2026).

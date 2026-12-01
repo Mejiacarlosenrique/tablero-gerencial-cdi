@@ -14,7 +14,7 @@
       {
         trm: Number(config.trm) || 3495.77,
         desde: '0000-01-01',
-        hasta: '9999-12-31',
+        hasta: config.hasta || '2026-11-30',
         proyecto: ['oct', 'mx', 'bf', 'latam', 'vsl'].includes(proyecto) ? proyecto : 'total',
         estado: 'Incluida',
       });
