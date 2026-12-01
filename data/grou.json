@@ -1,0 +1,42 @@
+[
+ {
+  "proyecto": "oct",
+  "pagos": 89.0,
+  "reembolsos": 4.0,
+  "usd_bruto": 42862.0,
+  "usd_comisiones": 2399.91,
+  "usd_neto": 40327.82
+ },
+ {
+  "proyecto": "mx",
+  "pagos": 37.0,
+  "reembolsos": 0.0,
+  "usd_bruto": 18173.0,
+  "usd_comisiones": 1018.02,
+  "usd_neto": 17154.99
+ },
+ {
+  "proyecto": "bf",
+  "pagos": 51.0,
+  "reembolsos": 1.0,
+  "usd_bruto": 17748.82,
+  "usd_comisiones": 1001.19,
+  "usd_neto": 16728.05
+ },
+ {
+  "proyecto": "latam",
+  "pagos": 51.0,
+  "reembolsos": 0.0,
+  "usd_bruto": 25262.21,
+  "usd_comisiones": 1414.92,
+  "usd_neto": 23847.29
+ },
+ {
+  "proyecto": "vsl",
+  "pagos": 18.0,
+  "reembolsos": 0.0,
+  "usd_bruto": 9974.67,
+  "usd_comisiones": 557.61,
+  "usd_neto": 9417.06
+ }
+]

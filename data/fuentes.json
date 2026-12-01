@@ -1,0 +1,66 @@
+[
+ {
+  "fuente": "WORKSHOP #26 - Sábado 24/Octubre - 10am",
+  "tipo": "Pauta",
+  "inversion_cop": 0.0,
+  "recaudo_cop": 8804068.0,
+  "ventas": 5.0,
+  "etapa": "Finalizado"
+ },
+ {
+  "fuente": "WORKSHOP #27 - Sábado 07/Noviembre - 10am",
+  "tipo": "Pauta",
+  "inversion_cop": 7738214.0,
+  "recaudo_cop": 9663716.0,
+  "ventas": 5.0,
+  "etapa": "En proceso"
+ },
+ {
+  "fuente": "WORKSHOP #28 - Sábado 14/Noviembre - 10am",
+  "tipo": "Pauta",
+  "inversion_cop": 6487104.0,
+  "recaudo_cop": 24681661.0,
+  "ventas": 15.0,
+  "etapa": "En proceso"
+ },
+ {
+  "fuente": "WORKSHOP #29 - Sábado 21/Noviembre - 10am",
+  "tipo": "Pauta",
+  "inversion_cop": 5407262.0,
+  "recaudo_cop": 13700000.0,
+  "ventas": 7.0,
+  "etapa": "En proceso"
+ },
+ {
+  "fuente": "WORKSHOP #30 - Sábado 28/Noviembre - 10am",
+  "tipo": "Pauta",
+  "inversion_cop": 7405325.0,
+  "recaudo_cop": 8000000.0,
+  "ventas": 3.0,
+  "etapa": "En proceso"
+ },
+ {
+  "fuente": "DIAGNOSTICO",
+  "tipo": "Pauta",
+  "inversion_cop": 2181364.0,
+  "recaudo_cop": 0.0,
+  "ventas": 0.0,
+  "etapa": "Al día"
+ },
+ {
+  "fuente": "WEBINAR",
+  "tipo": "Pauta",
+  "inversion_cop": 14267895.0,
+  "recaudo_cop": 52408529.0,
+  "ventas": 28.0,
+  "etapa": "Al día"
+ },
+ {
+  "fuente": "ORGÁNICO DM Y BIO VSL",
+  "tipo": "Orgánico",
+  "inversion_cop": 0.0,
+  "recaudo_cop": 90643265.0,
+  "ventas": 45.0,
+  "etapa": "Al día"
+ }
+]

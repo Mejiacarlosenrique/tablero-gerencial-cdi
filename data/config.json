@@ -1,0 +1,43 @@
+{
+  "_instrucciones": "Edita este archivo para cambiar la TRM o la inversión de un proyecto. moneda: COP o USD.",
+  "trm": 3495.77,
+  "trm_fuente": "Superfinanciera, vigente 2026-12-01",
+  "datos_al": "2026-12-01",
+  "inversiones": [
+    {
+      "proyecto": "oct",
+      "monto": 59200000,
+      "moneda": "COP",
+      "fecha": "2026-10-29",
+      "nota": "Inversión lanzamiento 29 de octubre"
+    },
+    {
+      "proyecto": "mx",
+      "monto": 33000000,
+      "moneda": "COP",
+      "fecha": "2026-11-12",
+      "nota": "Lanzamiento México"
+    },
+    {
+      "proyecto": "bf",
+      "monto": 2500,
+      "moneda": "USD",
+      "fecha": "2026-11-19",
+      "nota": "Oferta Black Friday (jueves 19)"
+    },
+    {
+      "proyecto": "latam",
+      "monto": 32880,
+      "moneda": "USD",
+      "fecha": "2026-11-26",
+      "nota": "Lanzamiento Latam 26 de noviembre"
+    },
+    {
+      "proyecto": "vsl",
+      "monto": 43487165,
+      "moneda": "COP",
+      "fecha": "2026-11-01",
+      "nota": "Noviembre: workshops 27-30, diagnóstico y webinar (informe por fuente)"
+    }
+  ]
+}

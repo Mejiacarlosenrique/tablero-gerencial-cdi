@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tablero Gerencial CDI</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap');
+html, body { margin: 0; background: #070707; }
+body { min-height: 100vh; }
+/* Estilo CDI oscuro: fondo negro con resplandor naranja, tarjetas de vidrio, cifras en degradado */
+.cdi {
+  --bg: #070707; --bg2: #0E0E0E; --ink: #F8F5F2; --muted: #ABA49E; --faint: #79736D;
+  --line: rgba(255,255,255,.08); --glass: rgba(255,255,255,.035); --glass2: rgba(255,255,255,.055);
+  --c1: #FA5900; --c2: #E83F00; --c3: #EFBC2A; --good: #2fe08a; --bad: #ff5a5a; --warn: #EFBC2A;
+  --font: "Plus Jakarta Sans", ui-sans-serif, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color-scheme: dark;
+  display: grid; gap: 22px;
+  font-family: var(--font); color: var(--ink); font-size: 14px;
+  padding-block: 26px 44px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background:
+    radial-gradient(900px 500px at 12% -8%, rgba(250,89,0,.22), transparent 60%),
+    radial-gradient(800px 520px at 100% 0%, rgba(239,188,42,.10), transparent 55%),
+    linear-gradient(180deg, #0E0E0E, #070707 420px);
+  background-color: var(--bg);
+}
+.cdi section.cdi { padding: 0; background: none; }
+.cdi h1 { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -.01em; }
+.cdi h2 { margin: 0; font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; text-wrap: balance; }
+.cdi h3 { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--ink); }
+.cdi p { margin: 0; }
+.cdi-muted { color: var(--muted); font-size: 12px; }
+.cdi-lead { max-width: 78ch; line-height: 1.6; color: var(--muted); font-size: 14px; }
+.cdi-lead b { color: var(--ink); font-weight: 800; font-variant-numeric: tabular-nums; }
+
+.cdi-head { display: grid; gap: 10px; }
+.cdi-brand { display: flex; align-items: center; gap: 13px; }
+.cdi-mark { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-weight: 900; font-size: 13px; letter-spacing: .02em; color: #fff; background: linear-gradient(135deg, var(--c1), var(--c2)); box-shadow: 0 6px 16px rgba(250,89,0,.45); flex: none; }
+.cdi-eyebrow { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
+.cdi-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--good); box-shadow: 0 0 8px var(--good); display: inline-block; }
+
+.cdi-controls { display: flex; flex-wrap: wrap; gap: 14px; align-items: end; padding: 14px 16px; background: var(--glass); border: 1px solid var(--line); border-radius: 18px; }
+.cdi-field { display: grid; gap: 5px; min-width: 0; }
+.cdi-field > label { font-size: 10.5px; font-weight: 700; color: var(--faint); letter-spacing: .1em; text-transform: uppercase; }
+.cdi input, .cdi select.dash-select { font: inherit; font-size: 13px; font-variant-numeric: tabular-nums; padding: 8px 11px; border-radius: 11px; border: 1px solid var(--line); background-color: var(--glass2); color: var(--ink); min-width: 0; }
+.cdi input:focus, .cdi select.dash-select:focus { outline: none; border-color: rgba(250,89,0,.6); box-shadow: 0 0 0 3px rgba(250,89,0,.18); }
+.cdi-field input[type="number"] { width: 9rem; }
+.cdi-btn { font: inherit; font-size: 13px; font-weight: 700; padding: 8px 14px; border-radius: 11px; border: 1px solid var(--line); background: var(--glass2); color: var(--ink); cursor: pointer; }
+.cdi-btn:hover { border-color: rgba(255,255,255,.2); }
+.cdi-btn:focus-visible, .cdi-tab:focus-visible { outline: 2px solid var(--c3); outline-offset: 2px; }
+.cdi-btn-primary { background: linear-gradient(135deg, var(--c1), var(--c2)); border-color: transparent; color: #fff; box-shadow: 0 6px 18px rgba(232,63,0,.4); }
+.cdi-trm b { font-weight: 800; font-variant-numeric: tabular-nums; }
+
+.cdi-tabs { display: flex; flex-wrap: wrap; gap: 3px; padding: 4px; background: var(--glass); border: 1px solid var(--line); border-radius: 13px; width: fit-content; max-width: 100%; }
+.cdi-tab { font: inherit; font-size: 13px; font-weight: 700; padding: 8px 15px; border-radius: 10px; border: 0; background: transparent; color: var(--muted); cursor: pointer; }
+.cdi-tab:hover { color: var(--ink); }
+.cdi-tab[aria-pressed="true"] { background: linear-gradient(135deg, var(--c1), var(--c2)); color: #fff; box-shadow: 0 6px 18px rgba(232,63,0,.4); }
+
+.cdi-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.cdi-card { background: var(--glass); border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+.cdi-card > .cdi-muted:first-child, .cdi-best .cdi-card > .cdi-muted { font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
+.cdi-card .cdi-big { font-size: clamp(24px, 3.2vw, 34px); font-weight: 900; letter-spacing: -.02em; line-height: 1.1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; color: var(--ink); }
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .cdi-card .cdi-big { background: linear-gradient(135deg, #fff, #ffd9c4 45%, #EFBC2A); -webkit-background-clip: text; background-clip: text; color: transparent; }
+}
+.cdi-card .cdi-sub { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cdi-card.cdi-hero { background: radial-gradient(420px 200px at 100% 0%, rgba(250,89,0,.26), transparent 60%), var(--glass); border-color: rgba(250,89,0,.28); }
+.cdi-card.cdi-hero .cdi-big { font-size: clamp(28px, 3.8vw, 40px); }
+.cdi-card.cdi-roas { background: radial-gradient(360px 180px at 100% 0%, rgba(47,224,138,.14), transparent 60%), var(--glass); }
+.cdi-card.cdi-inv { background: radial-gradient(360px 180px at 100% 0%, rgba(239,188,42,.13), transparent 60%), var(--glass); }
+
+.cdi-panel { background: var(--glass); border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; }
+.cdi-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+.cdi-block { display: grid; gap: 10px; min-width: 0; }
+.cdi-grid2 > .cdi-block, #g-proyecto-diario, #t-comparativo, #t-fuentes, #detalle, #inversiones { background: var(--glass); border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; }
+.cdi-chart { position: relative; min-height: 240px; width: 100%; }
+.cdi-chart.cdi-tall { min-height: 300px; }
+.cdi-chart svg { display: block; width: 100%; overflow: visible; }
+.cdi-chart text { fill: var(--muted); font-size: 11px; font-family: var(--font); }
+.cdi-chart .cdi-lbl { fill: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+.cdi-chart .domain, .cdi-chart .tick line { stroke: rgba(255,255,255,.12); }
+.cdi-chart .cdi-gridl line { stroke: var(--line); }
+.cdi-tip { position: absolute; pointer-events: none; z-index: 5; background: #161210; border: 1px solid rgba(250,89,0,.35); box-shadow: 0 10px 30px rgba(0,0,0,.5); border-radius: 12px; padding: 8px 11px; font-size: 12px; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cdi-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--muted); }
+.cdi-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.cdi-sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; background: var(--faint); }
+.cdi-empty { color: var(--muted); font-size: 12px; padding: 14px 0; }
+
+.cdi-tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; }
+.cdi-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.cdi-table th, .cdi-table td { padding: 11px 12px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.cdi-table th { color: var(--faint); font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; background: var(--bg2); position: sticky; top: 0; z-index: 1; }
+.cdi-table td { color: var(--ink); }
+.cdi-table td.n, .cdi-table th.n { text-align: right; }
+.cdi-table td.wrap { white-space: normal; min-width: 14rem; color: var(--muted); }
+.cdi-table tr:last-child td { border-bottom: 0; }
+.cdi-table tr.cdi-total td { font-weight: 800; background: rgba(250,89,0,.08); color: var(--c3); }
+.cdi-table tr.cdi-click { cursor: pointer; }
+.cdi-table tr.cdi-click:hover td { background: var(--glass2); }
+.cdi-table tr.cdi-click td:first-child { font-weight: 700; }
+.cdi-scroll { max-height: 540px; overflow: auto; }
+.cdi-pill { display: inline-block; padding: 3px 9px; border-radius: 8px; font-size: 11.5px; font-weight: 700; background: var(--glass2); color: var(--muted); }
+.cdi-pill.ok { color: var(--good); background: rgba(47,224,138,.12); }
+.cdi-pill.warn { color: var(--warn); background: rgba(239,188,42,.13); }
+.cdi-pill.bad { color: var(--bad); background: rgba(255,90,90,.12); }
+.cdi-good { color: var(--good) !important; font-weight: 700; }
+.cdi-badv { color: var(--bad) !important; font-weight: 700; }
+
+.cdi-best { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.cdi-best .cdi-card { gap: 3px; }
+.cdi-best b { font-size: 17px; font-weight: 800; }
+.cdi-best .cdi-sub { color: var(--c3); font-weight: 700; font-size: 13px; }
+
+.cdi-form { display: flex; flex-wrap: wrap; gap: 14px; align-items: end; }
+.cdi-form .cdi-field input[type="text"] { width: 16rem; max-width: 100%; }
+.cdi-note-ok { color: var(--good); font-size: 12px; font-weight: 700; }
+.cdi-note-bad { color: var(--bad); font-size: 12px; font-weight: 700; }
+.cdi details { background: var(--glass); border: 1px solid var(--line); border-radius: 18px; padding: 16px 20px; }
+.cdi details summary { cursor: pointer; font-weight: 800; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }
+.cdi details ul { margin: 12px 0 0; padding-left: 1.2em; display: grid; gap: 7px; max-width: 82ch; line-height: 1.55; color: var(--muted); }
+.cdi details ul b { color: var(--ink); }
+.cdi .dash-skeleton { color: var(--faint); }
+@media (max-width: 560px) { .cdi-tabs { width: 100%; } .cdi-tab { flex: 1 1 auto; } }
+@media print { .cdi-controls, .cdi-tabs, .cdi-form { display: none; } }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="assets/dash-shim.js"></script>
+</head>
+<body>
+
+
+<div class="cdi">
+  <p class="cdi-note-bad" id="error-carga" hidden></p>
+  <header class="cdi-head" id="cabecera">
+    <div class="cdi-brand">
+      <span class="cdi-mark" aria-hidden="true">CDI</span>
+      <div>
+        <h1>Tablero Gerencial CDI</h1>
+        <p class="cdi-eyebrow"><span class="cdi-dot"></span>Ventas, inversión y ROAS · datos de Sales al 1-dic-2026 · TRM <b data-draw="k-trm" data-source="resumen" data-field="trm" data-where="proyecto=total" data-fmt="trm">—</b></p>
+      </div>
+    </div>
+  </header>
+
+  <nav class="cdi-tabs" id="proyectos" aria-label="Proyectos">
+    <button type="button" class="cdi-tab" data-proy="total" aria-pressed="true">Consolidado</button>
+    <button type="button" class="cdi-tab" data-proy="oct" aria-pressed="false">Lanzamiento Octubre</button>
+    <button type="button" class="cdi-tab" data-proy="mx" aria-pressed="false">Lanzamiento México</button>
+    <button type="button" class="cdi-tab" data-proy="bf" aria-pressed="false">Black Friday</button>
+    <button type="button" class="cdi-tab" data-proy="latam" aria-pressed="false">Lanzamiento Latam</button>
+    <button type="button" class="cdi-tab" data-proy="vsl" aria-pressed="false">VSL High Ticket</button>
+  </nav>
+
+  <!-- ================= CONSOLIDADO ================= -->
+  <section id="consolidado" class="cdi" aria-label="Consolidado general">
+    <div class="cdi-kpis" id="kpis-consolidado">
+      <div class="cdi-card cdi-ing cdi-hero"><span class="cdi-muted">Ingresos cobrados</span><span class="cdi-big" data-draw="k-c-cob" data-source="resumen" data-field="cobrado_cop" data-where="proyecto=total" data-fmt="copc">—</span><span class="cdi-sub" data-draw="k-c-cobu" data-source="resumen" data-field="cobrado_usd" data-where="proyecto=total" data-fmt="usd">—</span></div>
+      <div class="cdi-card cdi-inv"><span class="cdi-muted">Inversión en pauta</span><span class="cdi-big" data-draw="k-c-inv" data-source="resumen" data-field="inversion_cop" data-where="proyecto=total" data-fmt="copc">—</span><span class="cdi-sub" data-draw="k-c-invu" data-source="resumen" data-field="inversion_usd" data-where="proyecto=total" data-fmt="usd">—</span></div>
+      <div class="cdi-card cdi-roas"><span class="cdi-muted">ROAS</span><span class="cdi-big" data-draw="k-c-roas" data-source="resumen" data-field="roas_atribuido" data-where="proyecto=total" data-fmt="roas">—</span><span class="cdi-sub">Ingresos cobrados ÷ inversión</span></div>
+      <div class="cdi-card"><span class="cdi-muted">Ingresos − inversión</span><span class="cdi-big" data-draw="k-c-mar" data-source="resumen" data-field="margen_cop" data-where="proyecto=total" data-fmt="copc">—</span><span class="cdi-sub">Ventas brutas <span data-draw="k-c-bruto" data-source="resumen" data-field="bruto_cop" data-where="proyecto=total" data-fmt="copc">—</span></span></div>
+      <div class="cdi-card"><span class="cdi-muted">Clientes</span><span class="cdi-big" data-draw="k-c-cli" data-source="resumen" data-field="clientes" data-where="proyecto=total" data-fmt="int">—</span><span class="cdi-sub"><span data-draw="k-c-pag" data-source="resumen" data-field="pagos" data-where="proyecto=total" data-fmt="int">—</span> transacciones</span></div>
+      <div class="cdi-card"><span class="cdi-muted">Por cobrar (cuotas)</span><span class="cdi-big" data-draw="k-c-saldo" data-source="resumen" data-field="saldo_cop" data-where="proyecto=total" data-fmt="copc">—</span><span class="cdi-sub"><span data-draw="k-c-pend" data-source="resumen" data-field="pendientes" data-where="proyecto=total" data-fmt="int">—</span> ventas sin completar</span></div>
+    </div>
+
+    <div class="cdi-best" id="destacados">
+      <div class="cdi-card"><span class="cdi-muted">Más ingresos</span><b data-draw="best-ing" data-source="destacados" data-field="nombre" data-where="criterio=ingresos">—</b><span class="cdi-sub" data-draw="best-ing-v" data-source="destacados" data-field="valor" data-where="criterio=ingresos" data-fmt="copc">—</span></div>
+      <div class="cdi-card"><span class="cdi-muted">Mejor ROAS</span><b data-draw="best-roas" data-source="destacados" data-field="nombre" data-where="criterio=roas">—</b><span class="cdi-sub" data-draw="best-roas-v" data-source="destacados" data-field="valor" data-where="criterio=roas" data-fmt="roas">—</span></div>
+      <div class="cdi-card"><span class="cdi-muted">Mayor inversión</span><b data-draw="best-inv" data-source="destacados" data-field="nombre" data-where="criterio=inversion">—</b><span class="cdi-sub" data-draw="best-inv-v" data-source="destacados" data-field="valor" data-where="criterio=inversion" data-fmt="copc">—</span></div>
+      <div class="cdi-card"><span class="cdi-muted">Mayor ingresos − inversión</span><b data-draw="best-mar" data-source="destacados" data-field="nombre" data-where="criterio=margen">—</b><span class="cdi-sub" data-draw="best-mar-v" data-source="destacados" data-field="valor" data-where="criterio=margen" data-fmt="copc">—</span></div>
+    </div>
+
+    <div class="cdi-grid2">
+      <div class="cdi-block" id="g-ingresos-inversion">
+        <h2>Ingresos e inversión por proyecto</h2>
+        <div class="cdi-legend"><span><i class="cdi-sw cdi-sw-ing"></i>Ingresos cobrados</span><span><i class="cdi-sw cdi-sw-inv"></i>Inversión</span><span>ROAS al final de cada fila</span></div>
+        <div class="cdi-chart cdi-tall" data-draw="ch-comparativo" data-source="resumen"></div>
+      </div>
+      <div class="cdi-block" id="g-evolucion">
+        <h2>Ingresos por día y proyecto</h2>
+        <div class="cdi-legend"><span><i class="cdi-sw cdi-sw-p0"></i>Lanz. Octubre</span><span><i class="cdi-sw cdi-sw-p1"></i>México</span><span><i class="cdi-sw cdi-sw-p2"></i>Black Friday</span><span><i class="cdi-sw cdi-sw-p3"></i>Latam</span><span><i class="cdi-sw cdi-sw-p4"></i>VSL</span></div>
+        <div class="cdi-chart cdi-tall" data-draw="ch-diario-todos" data-source="diario"></div>
+      </div>
+    </div>
+
+    <div class="cdi-block" id="t-comparativo">
+      <h2>Comparativo de proyectos</h2>
+      <p class="cdi-muted">Haz clic en una fila para abrir el proyecto.</p>
+      <div class="cdi-tablewrap">
+        <table class="cdi-table" data-source="resumen" data-row-key="proyecto">
+          <thead><tr>
+            <th data-field="proyecto">Proyecto</th>
+            <th data-field="inicio">Inicio</th>
+            <th data-field="fin">Fin</th>
+            <th class="n" data-field="ventas">Ventas</th>
+            <th class="n" data-field="clientes">Clientes</th>
+            <th class="n" data-field="bruto_cop">Ventas brutas</th>
+            <th class="n" data-field="cobrado_cop">Cobrado COP</th>
+            <th class="n" data-field="cobrado_usd">Cobrado USD</th>
+            <th class="n" data-field="inversion_cop">Inversión COP</th>
+            <th class="n" data-field="inversion_usd">Inversión USD</th>
+            <th class="n" data-field="roas_atribuido">ROAS</th>
+            <th class="n" data-field="margen_cop">Ingresos − inversión</th>
+          </tr></thead>
+          <tbody data-draw="tb-comparativo"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PROYECTO ================= -->
+  <section id="proyecto" class="cdi" aria-label="Resultados del proyecto" hidden>
+    <div class="cdi-head">
+      <h2 data-draw="p-nombre" data-source="sel" data-field="nombre" data-row="0">—</h2>
+      <p class="cdi-muted">Del <span data-draw="k-p-ini" data-source="sel" data-field="inicio" data-row="0" data-fmt="fecha">—</span> al <span data-draw="k-p-fin" data-source="sel" data-field="fin" data-row="0" data-fmt="fecha">—</span> · <span data-draw="k-p-pag" data-source="sel" data-field="pagos" data-row="0" data-fmt="int">—</span> pagos · <span data-draw="k-p-excl" data-source="sel" data-field="excluidas" data-row="0" data-fmt="int">—</span> registros excluidos (duplicados, devoluciones, sin soporte)</p>
+    </div>
+
+    <div class="cdi-kpis" id="kpis-proyecto">
+      <div class="cdi-card cdi-ing cdi-hero"><span class="cdi-muted">Ingresos cobrados</span><span class="cdi-big" data-draw="k-p-cob" data-source="sel" data-field="cobrado_cop" data-row="0" data-fmt="copc">—</span><span class="cdi-sub" data-draw="k-p-cobu" data-source="sel" data-field="cobrado_usd" data-row="0" data-fmt="usd">—</span></div>
+      <div class="cdi-card cdi-inv"><span class="cdi-muted">Inversión en pauta</span><span class="cdi-big" data-draw="k-p-inv" data-source="sel" data-field="inversion_cop" data-row="0" data-fmt="copc">—</span><span class="cdi-sub" data-draw="k-p-invu" data-source="sel" data-field="inversion_usd" data-row="0" data-fmt="usd">—</span></div>
+      <div class="cdi-card cdi-roas"><span class="cdi-muted">ROAS</span><span class="cdi-big" data-draw="k-p-roas" data-source="sel" data-field="roas_atribuido" data-row="0" data-fmt="roas">—</span><span class="cdi-sub">Ingresos cobrados ÷ inversión</span></div>
+      <div class="cdi-card"><span class="cdi-muted">Ingresos − inversión</span><span class="cdi-big" data-draw="k-p-mar" data-source="sel" data-field="margen_cop" data-row="0" data-fmt="copc">—</span><span class="cdi-sub">Ingresos cobrados menos inversión</span></div>
+      <div class="cdi-card"><span class="cdi-muted">Ventas brutas</span><span class="cdi-big" data-draw="k-p-bruto" data-source="sel" data-field="bruto_cop" data-row="0" data-fmt="copc">—</span><span class="cdi-sub"><span data-draw="k-p-ven" data-source="sel" data-field="ventas" data-row="0" data-fmt="int">—</span> ventas · ticket <span data-draw="k-p-tick" data-source="sel" data-field="ticket_cop" data-row="0" data-fmt="copc">—</span></span></div>
+      <div class="cdi-card"><span class="cdi-muted">Clientes</span><span class="cdi-big" data-draw="k-p-cli" data-source="sel" data-field="clientes" data-row="0" data-fmt="int">—</span><span class="cdi-sub">Por cobrar <span data-draw="k-p-saldo" data-source="sel" data-field="saldo_cop" data-row="0" data-fmt="copc">—</span> · <span data-draw="k-p-pend" data-source="sel" data-field="pendientes" data-row="0" data-fmt="int">—</span> sin completar</span></div>
+    </div>
+
+    <div class="cdi-block" id="g-proyecto-diario">
+      <h2>Evolución de los ingresos</h2>
+      <div class="cdi-legend"><span><i class="cdi-sw cdi-sw-ing"></i>Cobrado por día</span><span><i class="cdi-sw cdi-sw-acum"></i>Acumulado (eje derecho)</span></div>
+      <div class="cdi-chart cdi-tall" data-draw="ch-diario-proy" data-source="diario"></div>
+    </div>
+
+    <div class="cdi-grid2">
+      <div class="cdi-block" id="g-medios">
+        <h3>Ingresos por medio de pago</h3>
+        <div class="cdi-chart" data-draw="ch-medios" data-source="medios"></div>
+      </div>
+      <div class="cdi-block" id="g-productos">
+        <h3>Ventas por producto</h3>
+        <div class="cdi-chart" data-draw="ch-productos" data-source="productos"></div>
+      </div>
+      <div class="cdi-block" id="g-closers">
+        <h3>Ingresos por closer</h3>
+        <div class="cdi-chart" data-draw="ch-closers" data-source="closers"></div>
+      </div>
+      <div class="cdi-block cdi-solo-vsl" id="g-setters">
+        <h3>Ingresos por setter</h3>
+        <div class="cdi-chart" data-draw="ch-setters" data-source="setters"></div>
+      </div>
+    </div>
+
+    <div class="cdi-block cdi-solo-vsl" id="t-fuentes">
+      <h2>VSL por fuente</h2>
+      <p class="cdi-muted">Según el informe por fuente de noviembre. El ROAS de cada fuente es su recaudo ÷ su inversión; lo orgánico (DM y bio) no tiene inversión.</p>
+      <div class="cdi-tablewrap">
+        <table class="cdi-table" data-source="fuentes_calc" data-row-key="fuente">
+          <thead><tr>
+            <th data-field="fuente">Fuente</th>
+            <th data-field="tipo">Tipo</th>
+            <th class="n" data-field="inversion_cop">Inversión</th>
+            <th class="n" data-field="recaudo_cop">Recaudo</th>
+            <th class="n" data-field="roas">ROAS</th>
+            <th class="n" data-field="ventas">Ventas</th>
+            <th class="n" data-field="participacion">% del recaudo</th>
+            <th data-field="etapa">Etapa</th>
+          </tr></thead>
+          <tbody data-draw="tb-fuentes"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="cdi-grid2">
+      <div class="cdi-card" id="cruce-grou">
+        <h3>Control contra el export de Grou</h3>
+        <p class="cdi-muted">Pagos que Grou registra para los productos de este proyecto, del 28-oct al 30-nov 12:17 p. m.</p>
+        <p>Pagos: <b data-draw="k-g-pag" data-source="grou_sel" data-field="pagos" data-row="0" data-fmt="int">—</b> · Reembolsos: <b data-draw="k-g-ree" data-source="grou_sel" data-field="reembolsos" data-row="0" data-fmt="int">—</b></p>
+        <p>Bruto: <b data-draw="k-g-bru" data-source="grou_sel" data-field="usd_bruto" data-row="0" data-fmt="usd">—</b> · Comisiones: <b data-draw="k-g-fee" data-source="grou_sel" data-field="usd_comisiones" data-row="0" data-fmt="usd">—</b> · Neto: <b data-draw="k-g-net" data-source="grou_sel" data-field="usd_neto" data-row="0" data-fmt="usd">—</b></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= DETALLE ================= -->
+  <section class="cdi-block" id="detalle">
+    <h2>Detalle de ventas</h2>
+    <div class="cdi-form">
+      <div class="cdi-field">
+        <label for="f-estado">Mostrar</label>
+        <select id="f-estado" class="dash-select">
+          <option value="Incluida">Ventas incluidas</option>
+          <option value="Pendiente">Pendientes por completar</option>
+          <option value="Excluidas">Excluidas (duplicadas, devoluciones, sin soporte)</option>
+          <option value="Todas">Todas</option>
+        </select>
+      </div>
+      <p class="cdi-muted"><span data-draw="det-n">—</span> registros del proyecto elegido y las fechas del filtro.</p>
+    </div>
+    <div class="cdi-tablewrap cdi-scroll">
+      <table class="cdi-table" data-source="ventas" data-row-key="id">
+        <thead><tr>
+          <th data-field="id">ID venta</th>
+          <th data-field="fecha">Fecha</th>
+          <th data-field="proyecto">Proyecto</th>
+          <th data-field="cliente">Cliente</th>
+          <th data-field="closer">Closer</th>
+          <th data-field="setter">Setter</th>
+          <th data-field="producto">Producto</th>
+          <th data-field="tipo_pago">Tipo de pago</th>
+          <th data-field="moneda">Moneda</th>
+          <th class="n" data-field="pactado">Pactado</th>
+          <th class="n" data-field="cobrado">Cobrado</th>
+          <th class="n" data-field="saldo">Saldo</th>
+          <th data-field="medio">Medio</th>
+          <th data-field="estado">Estado</th>
+          <th data-field="nota">Nota</th>
+        </tr></thead>
+        <tbody data-draw="tb-detalle"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ================= INVERSIONES ================= -->
+  <section class="cdi-block" id="inversiones">
+    <h2>Inversión publicitaria</h2>
+    <p class="cdi-muted">Monto invertido en pauta por proyecto, en su moneda original. Se convierte con la TRM de arriba.</p>
+    <div class="cdi-tablewrap">
+      <table class="cdi-table" data-source="inversiones" data-row-key="proyecto">
+        <thead><tr>
+          <th data-field="proyecto">Proyecto</th>
+          <th data-field="fecha">Fecha</th>
+          <th data-field="moneda">Moneda</th>
+          <th class="n" data-field="monto">Monto</th>
+          <th class="n">En COP</th>
+          <th class="n">En USD</th>
+          <th data-field="nota">Nota</th>
+        </tr></thead>
+        <tbody data-draw="tb-inversiones"></tbody>
+      </table>
+    </div>
+    <p class="cdi-muted">Para cambiar la inversión o la TRM, edita <code>data/config.json</code> en el repositorio.</p>
+  </section>
+
+  <details id="definiciones">
+    <summary>Cómo se calcula cada indicador</summary>
+    <ul data-read lang="es">
+      <li><b>Ventas brutas:</b> valor total pactado de cada venta incluida, aunque se pague en cuotas.</li>
+      <li><b>Ingresos cobrados:</b> pagos registrados en Sales, sin duplicados, devoluciones ni registros sin soporte. En VSL incluye cuotas de ventas de octubre pagadas en el periodo.</li>
+      <li><b>ROAS</b> = ingresos cobrados ÷ inversión en pauta, igual en todos los proyectos. En VSL incluye lo orgánico, como en el informe por fuente.</li>
+      <li><b>Ingresos − inversión:</b> ingresos cobrados menos inversión en pauta. No descuenta comisiones de pasarela ni otros costos.</li>
+      <li><b>Conversión:</b> todo se pasa a pesos y a dólares con la TRM elegida arriba, no con la del día de cada pago.</li>
+      <li><b>Fechas:</b> el filtro aplica a la fecha de cada venta y pago. La inversión no se reparte por fecha: siempre cuenta completa.</li>
+      <li><b>Clientes:</b> nombres distintos con venta incluida en cada proyecto; en el consolidado se suman los de cada proyecto.</li>
+      <li><b>Proyectos:</b> Lanzamiento Octubre son las ventas del closer Lanzamientos del 29-oct al 25-nov; Latam, las del mismo closer desde el 26-nov; México y Black Friday, por su closer; VSL High Ticket, los pagos de Karen Quintero, Wendy Ortiz, Yeisson Vélez y Lewin Palacios desde el 1-nov.</li>
+    </ul>
+  </details>
+</div>
+
+
+<script src="assets/app.js"></script>
+<script src="assets/main.js"></script>
+</body>
+</html>
