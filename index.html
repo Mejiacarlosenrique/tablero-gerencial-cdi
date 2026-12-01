@@ -291,9 +291,9 @@ body { min-height: 100vh; }
           <option value="Todas">Todas</option>
         </select>
       </div>
-      <p class="cdi-muted"><span data-draw="det-n">—</span> registros del proyecto elegido y las fechas del filtro.</p>
+      <p class="cdi-muted"><span data-draw="det-n">—</span> registros del proyecto elegido. Se muestran los 100 más recientes.</p>
     </div>
-    <div class="cdi-tablewrap cdi-scroll">
+    <div class="cdi-tablewrap">
       <table class="cdi-table" data-source="ventas" data-row-key="id">
         <thead><tr>
           <th data-field="id">ID venta</th>
@@ -314,6 +314,10 @@ body { min-height: 100vh; }
         </tr></thead>
         <tbody data-draw="tb-detalle"></tbody>
       </table>
+    </div>
+    <div class="cdi-form">
+      <button type="button" class="cdi-btn" id="btn-ver-todas" hidden>Ver todas las ventas</button>
+      <button type="button" class="cdi-btn" id="btn-ver-menos" hidden>Ver solo las 100 más recientes</button>
     </div>
   </section>
 

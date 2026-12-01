@@ -441,18 +441,23 @@
   });
 
   const PILL = { Incluida: 'ok', Pendiente: 'warn', Duplicada: 'bad', 'Devolución': 'bad', 'Sin soporte': 'bad', Prueba: 'bad' };
-  dash.draw('tb-detalle', (tb) => {
-    const d = dash.data('ventas');
-    if (d.status === 'loading') return;
-    if (d.status !== 'ok') { filaMensaje(tb, 15, 'No se pudo cargar el detalle de ventas.'); return; }
+  const LIMITE_DETALLE = 100;
+  function filasDetalle(ventas) {
     const prm = dash.params();
     const p = prm.proyecto || 'total', est = prm.estado || 'Incluida';
     const desde = prm.desde || '0000-01-01', hasta = prm.hasta || '9999-12-31';
     const excl = ['Duplicada', 'Devolución', 'Sin soporte', 'Prueba'];
-    const rows = d.data.filter((r) => (p === 'total' || r.proyecto === p) && r.fecha >= desde && r.fecha <= hasta &&
+    return ventas.filter((r) => (p === 'total' || r.proyecto === p) && r.fecha >= desde && r.fecha <= hasta &&
       (est === 'Todas' || (est === 'Excluidas' ? excl.includes(r.estado) : r.estado === est)))
       .sort((a, b) => (a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : 0));
+  }
+  dash.draw('tb-detalle', (tb) => {
+    const d = dash.data('ventas');
+    if (d.status === 'loading') return;
+    if (d.status !== 'ok') { filaMensaje(tb, 15, 'No se pudo cargar el detalle de ventas.'); return; }
+    let rows = filasDetalle(d.data);
     if (!rows.length) { filaMensaje(tb, 15, 'No hay ventas con estos filtros.'); return; }
+    if (dash.params().filas !== 'todas') rows = rows.slice(0, LIMITE_DETALLE);
     tb.replaceChildren(...rows.map((r) => {
       const tr = document.createElement('tr');
       tr.dataset.key = r.id;
@@ -470,12 +475,7 @@
   dash.draw('det-n', (el) => {
     const d = dash.data('ventas');
     if (d.status !== 'ok') { el.textContent = '—'; return; }
-    const prm = dash.params();
-    const p = prm.proyecto || 'total', est = prm.estado || 'Incluida';
-    const desde = prm.desde || '0000-01-01', hasta = prm.hasta || '9999-12-31';
-    const excl = ['Duplicada', 'Devolución', 'Sin soporte', 'Prueba'];
-    el.textContent = FMT.int(d.data.filter((r) => (p === 'total' || r.proyecto === p) && r.fecha >= desde && r.fecha <= hasta &&
-      (est === 'Todas' || (est === 'Excluidas' ? excl.includes(r.estado) : r.estado === est))).length);
+    el.textContent = FMT.int(filasDetalle(d.data).length);
   });
 
   dash.draw('tb-inversiones', (tb) => {
@@ -497,7 +497,7 @@
 
   // ---------- controles (fuera de los dibujos: solo escuchan y ajustan valores) ----------
   function abrir(p) {
-    dash.setParams({ proyecto: p });
+    dash.setParams({ proyecto: p, filas: null });
     try { dash.setLink(p); } catch (e) { /* sin enlace */ }
   }
   document.querySelectorAll('.cdi-tab').forEach((b) => b.addEventListener('click', () => abrir(b.getAttribute('data-proy'))));
@@ -506,7 +506,9 @@
   document.querySelectorAll('#f-desde').forEach((el) => el.addEventListener('change', () => { if (valido(el)) dash.setParams({ desde: el.value }); }));
   document.querySelectorAll('#f-hasta').forEach((el) => el.addEventListener('change', () => { if (valido(el)) dash.setParams({ hasta: el.value }); }));
   document.querySelectorAll('#f-trm').forEach((el) => el.addEventListener('change', () => { const v = Number(el.value); if (v >= 1000 && v <= 10000) dash.setParams({ trm: v }); }));
-  document.querySelectorAll('#f-estado').forEach((el) => el.addEventListener('change', () => dash.setParams({ estado: el.value })));
+  document.querySelectorAll('#f-estado').forEach((el) => el.addEventListener('change', () => dash.setParams({ estado: el.value, filas: null })));
+  document.querySelectorAll('#btn-ver-todas').forEach((el) => el.addEventListener('click', () => dash.setParams({ filas: 'todas' })));
+  document.querySelectorAll('#btn-ver-menos').forEach((el) => el.addEventListener('click', () => dash.setParams({ filas: null })));
   document.querySelectorAll('#btn-reset').forEach((el) => el.addEventListener('click', () => { const p = dash.params().proyecto; dash.resetParams(); if (p) dash.setParams({ proyecto: p }); }));
   document.querySelectorAll('#btn-trm-oficial').forEach((el) => el.addEventListener('click', () => {
     const t = dash.data('trm');
@@ -548,6 +550,11 @@
     document.querySelectorAll('#proyecto').forEach((s) => { s.hidden = p === 'total'; });
     document.querySelectorAll('.cdi-solo-vsl').forEach((s) => { s.hidden = p !== 'vsl'; });
     document.querySelectorAll('.cdi-tab').forEach((b) => b.setAttribute('aria-pressed', String(b.getAttribute('data-proy') === p)));
+    const ven = dash.data('ventas');
+    const total = ven.status === 'ok' ? filasDetalle(ven.data).length : 0;
+    const todas = prm.filas === 'todas';
+    document.querySelectorAll('#btn-ver-todas').forEach((b) => { b.hidden = todas || total <= LIMITE_DETALLE; });
+    document.querySelectorAll('#btn-ver-menos').forEach((b) => { b.hidden = !todas || total <= LIMITE_DETALLE; });
     const set = (sel, v) => document.querySelectorAll(sel).forEach((e) => { if (document.activeElement !== e && v !== undefined && v !== null) e.value = String(v); });
     set('#f-desde', prm.desde); set('#f-hasta', prm.hasta); set('#f-trm', prm.trm); set('#f-estado', prm.estado || 'Incluida');
     const raiz = document.querySelector('.cdi');

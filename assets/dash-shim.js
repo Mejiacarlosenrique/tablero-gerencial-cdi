@@ -53,5 +53,14 @@
       if (p) { p.hidden = false; p.textContent = msg; }
     },
   };
-  window.addEventListener('resize', schedule);
+  // En el celular el alto cambia al hacer scroll (barra del navegador): solo redibuja si cambia el ancho.
+  let anchoPrevio = window.innerWidth, esperaResize = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(esperaResize);
+    esperaResize = setTimeout(() => {
+      if (Math.abs(window.innerWidth - anchoPrevio) < 2) return;
+      anchoPrevio = window.innerWidth;
+      schedule();
+    }, 200);
+  }, { passive: true });
 })();
