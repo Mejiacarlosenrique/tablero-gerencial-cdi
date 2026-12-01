@@ -50,8 +50,10 @@ python3 -m http.server 8000
 
 Luego abre http://localhost:8000. Para ir directo a un proyecto: `http://localhost:8000/#vsl` (también `#oct`, `#mx`, `#bf`, `#latam`).
 
-## Privacidad
+## Publicación
 
-Los datos incluyen nombres de clientes y montos. Mantén este repositorio **privado**. GitHub Pages publica el sitio de forma pública incluso desde un repositorio privado (salvo en GitHub Enterprise), así que no lo actives sin quitar antes los nombres de clientes.
+El tablero está publicado en GitHub Pages: https://mejiacarlosenrique.github.io/tablero-gerencial-cdi/
+
+El repositorio y la página son **públicos** e incluyen nombres de clientes y montos: cualquiera con el enlace puede verlos.
 
 Datos de Sales al 1-dic-2026.
