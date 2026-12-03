@@ -442,8 +442,7 @@
   function filaMensaje(tb, cols, txt) { const tr = document.createElement('tr'); const td = celda(tr, txt); td.colSpan = cols; td.className = 'cdi-empty'; tb.replaceChildren(tr); }
 
   const colsComparativo = (meses) => [
-    ['Ventas', (r) => FMT.int(r.ventas)], ['Vendido', (r) => FMT.cop(r.bruto_cop)], ['Recaudado', (r) => FMT.cop(r.recaudado_cop)],
-    ['Pendiente', (r) => FMT.cop(r.pendiente_cop)], ['% recaudo', (r) => FMT.pct(r.pct_recaudo)],
+    ['Ventas', (r) => FMT.int(r.ventas)], ['Recaudado', (r) => FMT.cop(r.recaudado_cop)],
     ...meses.map((mm) => ['Recaudo ' + nombreMes(mm).slice(0, 3), (r) => FMT.cop(r['rec_' + mm])]),
     ['Inversión', (r) => FMT.cop(r.inversion_cop)], ['ROAS', (r) => FMT.roas(r.roas)], ['Recaudado − inversión', (r) => FMT.cop(r.margen_cop)],
   ];
