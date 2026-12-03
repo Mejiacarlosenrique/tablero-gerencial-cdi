@@ -299,6 +299,7 @@
     if (!rows.length) { mensaje(el, 'Sin datos en el periodo elegido.'); return; }
     const W = Math.max(280, el.clientWidth), rowH = 30;
     const H = rows.length * rowH + 16;
+    el.style.minHeight = '0';
     const svg = svgNS(el, W, H, label);
     const probe = svg.append('text').attr('class', 'cdi-lbl');
     const anchoTxt = (t) => { probe.text(t); return probe.node().getComputedTextLength(); };
@@ -601,6 +602,15 @@
       navMeses.appendChild(b);
     });
   }
+
+  // Si cambian el enlace a mano (#oct-2026-11), abre esa vista sin recargar
+  window.addEventListener('hashchange', () => {
+    const [p, ...r] = (location.hash || '').slice(1).split('-');
+    const mm = r.join('-');
+    const cur = ctx();
+    const np = PROY.includes(p) ? p : 'total', nm = /^\d{4}-\d{2}$/.test(mm) ? mm : 'todo';
+    if (np !== cur.p || nm !== (cur.mes || 'todo')) dash.setParams({ proyecto: np, mes: nm, filas: null, filasPag: null });
+  });
 
   // Sincroniza la vista con lo elegido
   dash.onData(() => {
