@@ -135,7 +135,7 @@ body { min-height: 100vh; }
 .cdi-vista-titulo { background: linear-gradient(135deg, #fff, #ffd9c4 45%, #EFBC2A); -webkit-background-clip: text; background-clip: text; color: transparent; }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
-<script src="assets/dash-shim.js?v=mes4"></script>
+<script src="assets/dash-shim.js?v=mes5"></script>
 </head>
 <body>
 
@@ -187,7 +187,7 @@ body { min-height: 100vh; }
       <div class="cdi-card"><span class="cdi-muted">Ventas generadas en el mes</span><span class="cdi-big" data-draw="k-cm-bru" data-source="resumen" data-field="bruto_mes_cop" data-where="proyecto=total" data-fmt="copc">—</span><span class="cdi-sub"><span data-draw="k-cm-ven" data-source="resumen" data-field="ventas_mes" data-where="proyecto=total" data-fmt="int">—</span> ventas nuevas</span></div>
       <div class="cdi-card cdi-roas"><span class="cdi-muted">ROAS del mes</span><span class="cdi-big" data-draw="k-cm-roas" data-source="resumen" data-field="roas_mes" data-where="proyecto=total" data-fmt="roas">—</span><span class="cdi-sub">recaudo del mes ÷ inversión del mes</span></div>
       <div class="cdi-card"><span class="cdi-muted">Inversión</span><span class="cdi-big" data-draw="k-cm-inv" data-source="resumen" data-field="inv_mes_cop" data-where="proyecto=total" data-fmt="copc">—</span><span class="cdi-sub"><span data-draw="k-cm-acu" data-source="resumen" data-field="acum_mes_cop" data-where="proyecto=total" data-fmt="copc">—</span> recaudado acumulado al cierre</span></div>
-      <div class="cdi-card cdi-inv"><span class="cdi-muted">Pendiente por recaudar hoy</span><span class="cdi-big" data-draw="k-cm-pen" data-source="resumen" data-field="pendiente_cop" data-where="proyecto=total" data-fmt="copc">—</span><span class="cdi-sub">saldo de cuotas de las ventas de lanzamientos y VSL</span></div>
+      <div class="cdi-card cdi-inv"><span class="cdi-muted">Pendiente por recaudar hoy</span><span class="cdi-big" data-draw="k-cm-pen" data-source="resumen" data-field="pendiente_cop" data-where="proyecto=total" data-fmt="copc">—</span></div>
     </div>
 
     <div class="cdi-grid2">
@@ -235,7 +235,7 @@ body { min-height: 100vh; }
       <div class="cdi-card cdi-roas"><span class="cdi-muted">ROAS del mes</span><span class="cdi-big" data-draw="k-pm-roas" data-source="sel" data-field="roas_mes" data-row="0" data-fmt="roas">—</span><span class="cdi-sub">recaudo del mes ÷ inversión del mes</span></div>
       <div class="cdi-card"><span class="cdi-muted">Inversión</span><span class="cdi-big" data-draw="k-pm-inv" data-source="sel" data-field="inv_mes_cop" data-row="0" data-fmt="copc">—</span><span class="cdi-sub">en pauta durante el mes</span></div>
       <div class="cdi-card cdi-roas cdi-no-vsl"><span class="cdi-muted">Recaudo acumulado al cierre</span><span class="cdi-big" data-draw="k-pm-acu" data-source="sel" data-field="acum_mes_cop" data-row="0" data-fmt="copc">—</span><span class="cdi-sub"><span data-draw="k-pm-pcta" data-source="sel" data-field="pct_acum_mes" data-row="0" data-fmt="pct">—</span> del total recaudado al cierre</span></div>
-      <div class="cdi-card cdi-inv cdi-no-vsl"><span class="cdi-muted">Pendiente por recaudar hoy</span><span class="cdi-big" data-draw="k-pm-pen" data-source="sel" data-field="pendiente_cop" data-row="0" data-fmt="copc">—</span><span class="cdi-sub">saldo de cuotas del lanzamiento</span></div>
+      <div class="cdi-card cdi-inv cdi-no-vsl"><span class="cdi-muted">Pendiente por recaudar hoy</span><span class="cdi-big" data-draw="k-pm-pen" data-source="sel" data-field="pendiente_cop" data-row="0" data-fmt="copc">—</span></div>
     </div>
 
     <div class="cdi-grid2">
@@ -377,7 +377,7 @@ body { min-height: 100vh; }
     </ul>
   </details>
 </div>
-<script src="assets/app.js?v=mes4"></script>
-<script src="assets/main.js?v=mes4"></script>
+<script src="assets/app.js?v=mes5"></script>
+<script src="assets/main.js?v=mes5"></script>
 </body>
 </html>
