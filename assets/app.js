@@ -95,6 +95,12 @@
           o.ventas_mes = vm.length; o.bruto_mes_cop = vm.reduce((s, r) => s + aCop(r.pactado, r.moneda), 0);
           o.pct_mes = bruto ? o.rec_mes_cop / bruto : null;
           o.pct_acum_mes = bruto ? o.acum_mes_cop / bruto : null;
+          o.ticket_mes_cop = vm.length ? o.bruto_mes_cop / vm.length : null;
+          // inversión del mes: solo la pauta con fecha en ese mes (la de Octubre es de octubre)
+          o.inv_mes_cop = inversiones.filter((r) => delProy(id)(r) && mesDe(r.fecha) === mes).reduce((s, r) => s + aCop(r.monto, r.moneda), 0);
+          o.inv_mes_usd = o.inv_mes_cop / trm;
+          o.roas_mes = o.inv_mes_cop ? o.rec_mes_cop / o.inv_mes_cop : null;
+          o.margen_mes_cop = o.rec_mes_cop - o.inv_mes_cop;
         }
         return o;
       };
@@ -122,21 +128,6 @@
         o.pagos += 1; o.cop += aCop(r.valor, r.moneda); m.set(k, o);
       });
       return [...m.values()].sort((a, b) => (a.mes < b.mes ? -1 : a.mes > b.mes ? 1 : 0));
-    },
-  });
-
-  dash.calc('dist_mes', {
-    title: 'Recaudo del mes por lanzamiento',
-    description: 'Lo que entró en el mes elegido, repartido por el lanzamiento de cada venta.',
-    inputs: ['pagos'],
-    fn: (pagos) => {
-      const { mes, aCop } = ctx();
-      const m = new Map();
-      pagosOk(pagos).filter(enMes(mes)).forEach((r) => {
-        const o = m.get(r.proyecto) || { lanzamiento: CORTO[r.proyecto], pagos: 0, cop: 0 };
-        o.pagos += 1; o.cop += aCop(r.valor, r.moneda); m.set(r.proyecto, o);
-      });
-      return [...m.values()].sort((a, b) => b.cop - a.cop);
     },
   });
 
@@ -209,11 +200,13 @@
     title: 'VSL por fuente con ROAS',
     description: 'El informe por fuente de VSL con el ROAS y la participación de cada fuente en el recaudo.',
     inputs: ['fuentes'],
-    fn: (fuentes) => {
+    fn: (todas) => {
+      const { mes } = ctx();
+      const fuentes = todas.filter((r) => !mes || r.mes === mes);
       const total = fuentes.reduce((s, r) => s + (Number(r.recaudo_cop) || 0), 0);
       return fuentes.map((r) => {
         const inv = Number(r.inversion_cop) || 0, rec = Number(r.recaudo_cop) || 0;
-        return { fuente: r.fuente, tipo: r.tipo, inversion_cop: inv, recaudo_cop: rec, roas: inv ? rec / inv : null, ventas: Number(r.ventas) || 0, participacion: total ? rec / total : null, etapa: r.etapa };
+        return { fuente: mes ? r.fuente : r.fuente + ' · ' + nombreMes(r.mes), tipo: r.tipo, inversion_cop: inv, recaudo_cop: rec, roas: inv ? rec / inv : null, ventas: Number(r.ventas) || 0, participacion: total ? rec / total : null, etapa: r.etapa };
       });
     },
   });
@@ -321,7 +314,6 @@
   dash.draw('ch-setters', (el) => hbar(el, 'setters', 'setter', 'pagos', 'Recaudo por setter'));
   dash.draw('ch-productos', (el) => hbar(el, 'productos', 'producto', 'ventas', 'Ventas brutas por producto'));
 
-  dash.draw('ch-dist-mes', (el) => hbar(el, 'dist_mes', 'lanzamiento', 'pagos', 'Recaudo del mes por lanzamiento'));
   dash.draw('ch-origen', (el) => hbar(el, 'origen', 'origen', 'pagos', 'Recaudo según el mes de la venta'));
 
   // Recaudo e inversión por lanzamiento (todo el histórico)
@@ -329,7 +321,12 @@
     const d = dash.data('resumen');
     el.replaceChildren();
     if (estadoNoOk(el, d)) return;
-    const rows = (d.data || []).filter((r) => r.proyecto !== 'total');
+    const mes = ctx().mes;
+    const rows = (d.data || []).filter((r) => r.proyecto !== 'total').map((r) => (mes
+      ? { proyecto: r.proyecto, nombre: r.nombre, rec: r.rec_mes_cop, inv: r.inv_mes_cop, roas: r.roas_mes }
+      : { proyecto: r.proyecto, nombre: r.nombre, rec: r.recaudado_cop, inv: r.inversion_cop, roas: r.roas }))
+      .filter((r) => r.rec || r.inv);
+    if (!rows.length) { mensaje(el, 'Sin recaudo ni inversión en este mes.'); return; }
     const W = Math.max(300, el.clientWidth), grupo = 54, H = rows.length * grupo + 24;
     const svg = svgNS(el, W, H, 'Recaudado e inversión por lanzamiento, con su ROAS');
     const probe = svg.append('text');
@@ -337,18 +334,18 @@
     probe.attr('class', 'cdi-lbl').text('$999,9 M · 9,99x');
     const right = probe.node().getComputedTextLength() + 12;
     probe.remove();
-    const max = d3.max(rows, (r) => Math.max(r.recaudado_cop, r.inversion_cop)) || 1;
+    const max = d3.max(rows, (r) => Math.max(r.rec, r.inv)) || 1;
     const x = d3.scaleLinear().domain([0, max]).range([left, W - right]);
     const tip = tooltip(el);
     rows.forEach((r, i) => {
       const y0 = 8 + i * grupo;
       svg.append('text').attr('x', left - 8).attr('y', y0 + 19).attr('text-anchor', 'end').text(CORTO[r.proyecto]);
-      svg.append('rect').attr('x', left).attr('y', y0 + 4).attr('height', 16).attr('rx', 2).attr('width', Math.max(1, x(r.recaudado_cop) - left)).style('fill', PAL.ing)
-        .on('mousemove', (ev) => tip.show(ev, [r.nombre, 'Recaudado ' + FMT.cop(r.recaudado_cop), FMT.usd(r.recaudado_usd)])).on('mouseleave', () => tip.hide());
-      svg.append('rect').attr('x', left).attr('y', y0 + 22).attr('height', 16).attr('rx', 2).attr('width', Math.max(1, x(r.inversion_cop) - left)).style('fill', PAL.inv)
-        .on('mousemove', (ev) => tip.show(ev, [r.nombre, 'Inversión ' + FMT.cop(r.inversion_cop), FMT.usd(r.inversion_usd)])).on('mouseleave', () => tip.hide());
-      svg.append('text').attr('class', 'cdi-lbl').attr('x', x(Math.max(r.recaudado_cop, r.inversion_cop)) + 6).attr('y', y0 + 25)
-        .text(`${FMT.copc(r.recaudado_cop)} · ${FMT.roas(r.roas)}`);
+      svg.append('rect').attr('x', left).attr('y', y0 + 4).attr('height', 16).attr('rx', 2).attr('width', Math.max(1, x(r.rec) - left)).style('fill', PAL.ing)
+        .on('mousemove', (ev) => tip.show(ev, [r.nombre, 'Recaudado ' + FMT.cop(r.rec)])).on('mouseleave', () => tip.hide());
+      svg.append('rect').attr('x', left).attr('y', y0 + 22).attr('height', 16).attr('rx', 2).attr('width', Math.max(1, x(r.inv) - left)).style('fill', PAL.inv)
+        .on('mousemove', (ev) => tip.show(ev, [r.nombre, 'Inversión ' + FMT.cop(r.inv)])).on('mouseleave', () => tip.hide());
+      svg.append('text').attr('class', 'cdi-lbl').attr('x', x(Math.max(r.rec, r.inv)) + 6).attr('y', y0 + 25)
+        .text(`${FMT.copc(r.rec)} · ${FMT.roas(r.roas)}`);
     });
   });
 
@@ -480,6 +477,7 @@
     const d = dash.data('fuentes_calc');
     if (d.status === 'loading') return;
     if (d.status !== 'ok') { filaMensaje(tb, 8, 'No se pudo cargar el informe por fuente.'); return; }
+    if (!d.data.length) { filaMensaje(tb, 8, 'Aún no hay informe por fuente de este mes.'); return; }
     tb.replaceChildren(...d.data.map((r) => {
       const tr = document.createElement('tr');
       tr.dataset.key = encodeURIComponent(r.fuente);
@@ -553,6 +551,9 @@
     el.textContent = d.status === 'ok' ? FMT.int(filasPagos(d.data).length) : '—';
   });
 
+  dash.draw('tit-comparativo', (el) => { const { mes } = ctx(); el.textContent = mes ? 'Recaudo e inversión de ' + nombreMes(mes) + ' por lanzamiento' : 'Recaudo e inversión por lanzamiento'; });
+  dash.draw('tit-fuentes', (el) => { const { mes } = ctx(); el.textContent = 'VSL por fuente' + (mes ? ' · ' + nombreMes(mes) : ' · todos los meses'); });
+
   dash.draw('vista-titulo', (el) => {
     const { p, mes } = ctx();
     el.textContent = p === 'total'
@@ -565,7 +566,7 @@
     if (d.status === 'loading') return;
     if (d.status !== 'ok') { filaMensaje(tb, 7, 'No se pudo cargar la inversión.'); return; }
     const trm = ctx().trm;
-    const rows = PROY.map((id) => d.data.find((r) => r.proyecto === id)).filter(Boolean);
+    const rows = d.data.filter((r) => PROY.includes(r.proyecto)).sort((a, b) => PROY.indexOf(a.proyecto) - PROY.indexOf(b.proyecto) || (a.fecha < b.fecha ? -1 : 1));
     if (!rows.length) { filaMensaje(tb, 7, 'Aún no hay inversión registrada. Usa el formulario de abajo para agregar la primera.'); return; }
     tb.replaceChildren(...rows.map((r) => {
       const tr = document.createElement('tr');
@@ -628,6 +629,7 @@
     document.querySelectorAll('#consolidado').forEach((s) => { s.hidden = p !== 'total'; });
     document.querySelectorAll('#proyecto').forEach((s) => { s.hidden = p === 'total'; });
     document.querySelectorAll('.cdi-solo-vsl').forEach((s) => { s.hidden = p !== 'vsl'; });
+    document.querySelectorAll('.cdi-no-vsl').forEach((s) => { s.hidden = p === 'vsl'; });
     document.querySelectorAll('.cdi-solo-todo').forEach((s) => { s.hidden = !!mes; });
     document.querySelectorAll('.cdi-solo-mes').forEach((s) => { s.hidden = !mes; });
     document.querySelectorAll('.cdi-tab').forEach((b) => b.setAttribute('aria-pressed', String(b.getAttribute('data-proy') === p)));

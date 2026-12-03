@@ -38,6 +38,13 @@
       "moneda": "COP",
       "fecha": "2026-11-01",
       "nota": "Noviembre: workshops 27-30, diagnóstico y webinar (informe por fuente)"
+    },
+    {
+      "proyecto": "vsl",
+      "monto": 1103638,
+      "moneda": "COP",
+      "fecha": "2026-12-01",
+      "nota": "Diciembre: webinar (tracker High Ticket, al 3-dic)"
     }
   ]
 }

@@ -135,7 +135,7 @@ body { min-height: 100vh; }
 .cdi-vista-titulo { background: linear-gradient(135deg, #fff, #ffd9c4 45%, #EFBC2A); -webkit-background-clip: text; background-clip: text; color: transparent; }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
-<script src="assets/dash-shim.js?v=mes2"></script>
+<script src="assets/dash-shim.js?v=mes3"></script>
 </head>
 <body>
 
@@ -185,8 +185,9 @@ body { min-height: 100vh; }
       <div class="cdi-card cdi-ing cdi-hero"><span class="cdi-muted">Recaudado en el mes</span><span class="cdi-big" data-draw="k-cm-rec" data-source="resumen" data-field="rec_mes_cop" data-where="proyecto=total" data-fmt="copc">—</span><span class="cdi-sub" data-draw="k-cm-recu" data-source="resumen" data-field="rec_mes_usd" data-where="proyecto=total" data-fmt="usd">—</span></div>
       <div class="cdi-card"><span class="cdi-muted">Pagos recibidos en el mes</span><span class="cdi-big" data-draw="k-cm-pag" data-source="resumen" data-field="pagos_mes" data-where="proyecto=total" data-fmt="int">—</span><span class="cdi-sub"><span data-draw="k-cm-vant" data-source="resumen" data-field="rec_mes_ant_cop" data-where="proyecto=total" data-fmt="copc">—</span> de ventas de meses anteriores</span></div>
       <div class="cdi-card"><span class="cdi-muted">Ventas generadas en el mes</span><span class="cdi-big" data-draw="k-cm-bru" data-source="resumen" data-field="bruto_mes_cop" data-where="proyecto=total" data-fmt="copc">—</span><span class="cdi-sub"><span data-draw="k-cm-ven" data-source="resumen" data-field="ventas_mes" data-where="proyecto=total" data-fmt="int">—</span> ventas nuevas</span></div>
-      <div class="cdi-card cdi-roas"><span class="cdi-muted">Recaudo acumulado al cierre</span><span class="cdi-big" data-draw="k-cm-acu" data-source="resumen" data-field="acum_mes_cop" data-where="proyecto=total" data-fmt="copc">—</span><span class="cdi-sub">desde el inicio hasta este mes</span></div>
-      <div class="cdi-card cdi-inv"><span class="cdi-muted">Pendiente por recaudar hoy</span><span class="cdi-big" data-draw="k-cm-pen" data-source="resumen" data-field="pendiente_cop" data-where="proyecto=total" data-fmt="copc">—</span><span class="cdi-sub">saldo de cuotas de todas las ventas</span></div>
+      <div class="cdi-card cdi-roas"><span class="cdi-muted">ROAS del mes</span><span class="cdi-big" data-draw="k-cm-roas" data-source="resumen" data-field="roas_mes" data-where="proyecto=total" data-fmt="roas">—</span><span class="cdi-sub">Inversión del mes <span data-draw="k-cm-inv" data-source="resumen" data-field="inv_mes_cop" data-where="proyecto=total" data-fmt="copc">—</span></span></div>
+      <div class="cdi-card"><span class="cdi-muted">Recaudado − inversión del mes</span><span class="cdi-big" data-draw="k-cm-mar" data-source="resumen" data-field="margen_mes_cop" data-where="proyecto=total" data-fmt="copc">—</span><span class="cdi-sub"><span data-draw="k-cm-acu" data-source="resumen" data-field="acum_mes_cop" data-where="proyecto=total" data-fmt="copc">—</span> recaudado acumulado al cierre</span></div>
+      <div class="cdi-card cdi-inv"><span class="cdi-muted">Pendiente por recaudar hoy</span><span class="cdi-big" data-draw="k-cm-pen" data-source="resumen" data-field="pendiente_cop" data-where="proyecto=total" data-fmt="copc">—</span><span class="cdi-sub">saldo de cuotas de las ventas de lanzamientos y VSL</span></div>
     </div>
 
     <div class="cdi-grid2">
@@ -195,13 +196,8 @@ body { min-height: 100vh; }
         <div class="cdi-legend"><span><i class="cdi-sw cdi-sw-p0"></i>Lanz. Octubre</span><span><i class="cdi-sw cdi-sw-p1"></i>México</span><span><i class="cdi-sw cdi-sw-p2"></i>Black Friday</span><span><i class="cdi-sw cdi-sw-p3"></i>Latam</span><span><i class="cdi-sw cdi-sw-p4"></i>VSL</span></div>
         <div class="cdi-chart cdi-tall" data-draw="ch-mensual" data-source="mensual"></div>
       </div>
-      <div class="cdi-block cdi-solo-mes" id="g-dist-mes">
-        <h2>Distribución del recaudo del mes por lanzamiento</h2>
-        <p class="cdi-muted">Cada pago queda en el lanzamiento de su venta.</p>
-        <div class="cdi-chart" data-draw="ch-dist-mes" data-source="dist_mes"></div>
-      </div>
-      <div class="cdi-block cdi-solo-todo" id="g-ingresos-inversion">
-        <h2>Recaudo e inversión por lanzamiento</h2>
+      <div class="cdi-block" id="g-ingresos-inversion">
+        <h2 data-draw="tit-comparativo">Recaudo e inversión por lanzamiento</h2>
         <div class="cdi-legend"><span><i class="cdi-sw cdi-sw-ing"></i>Recaudado</span><span><i class="cdi-sw cdi-sw-inv"></i>Inversión</span><span>ROAS al final de cada fila</span></div>
         <div class="cdi-chart cdi-tall" data-draw="ch-comparativo" data-source="resumen"></div>
       </div>
@@ -234,9 +230,12 @@ body { min-height: 100vh; }
     <div class="cdi-kpis cdi-solo-mes" id="kpis-proyecto-mes">
       <div class="cdi-card cdi-ing cdi-hero"><span class="cdi-muted">Recaudado en el mes</span><span class="cdi-big" data-draw="k-pm-rec" data-source="sel" data-field="rec_mes_cop" data-row="0" data-fmt="copc">—</span><span class="cdi-sub" data-draw="k-pm-recu" data-source="sel" data-field="rec_mes_usd" data-row="0" data-fmt="usd">—</span></div>
       <div class="cdi-card"><span class="cdi-muted">Pagos recibidos en el mes</span><span class="cdi-big" data-draw="k-pm-pag" data-source="sel" data-field="pagos_mes" data-row="0" data-fmt="int">—</span><span class="cdi-sub"><span data-draw="k-pm-vant" data-source="sel" data-field="rec_mes_ant_cop" data-row="0" data-fmt="copc">—</span> de ventas de meses anteriores</span></div>
-      <div class="cdi-card"><span class="cdi-muted">Total generado por el lanzamiento</span><span class="cdi-big" data-draw="k-pm-bru" data-source="sel" data-field="bruto_cop" data-row="0" data-fmt="copc">—</span><span class="cdi-sub"><span data-draw="k-pm-pctm" data-source="sel" data-field="pct_mes" data-row="0" data-fmt="pct">—</span> del total entró en este mes</span></div>
-      <div class="cdi-card cdi-roas"><span class="cdi-muted">Recaudo acumulado al cierre</span><span class="cdi-big" data-draw="k-pm-acu" data-source="sel" data-field="acum_mes_cop" data-row="0" data-fmt="copc">—</span><span class="cdi-sub"><span data-draw="k-pm-pcta" data-source="sel" data-field="pct_acum_mes" data-row="0" data-fmt="pct">—</span> del total recaudado al cierre</span></div>
-      <div class="cdi-card cdi-inv"><span class="cdi-muted">Pendiente por recaudar hoy</span><span class="cdi-big" data-draw="k-pm-pen" data-source="sel" data-field="pendiente_cop" data-row="0" data-fmt="copc">—</span><span class="cdi-sub">saldo de cuotas del lanzamiento</span></div>
+      <div class="cdi-card cdi-no-vsl"><span class="cdi-muted">Total generado por el lanzamiento</span><span class="cdi-big" data-draw="k-pm-bru" data-source="sel" data-field="bruto_cop" data-row="0" data-fmt="copc">—</span><span class="cdi-sub"><span data-draw="k-pm-pctm" data-source="sel" data-field="pct_mes" data-row="0" data-fmt="pct">—</span> del total entró en este mes</span></div>
+      <div class="cdi-card cdi-solo-vsl"><span class="cdi-muted">Ventas generadas en el mes</span><span class="cdi-big" data-draw="k-pm-brm" data-source="sel" data-field="bruto_mes_cop" data-row="0" data-fmt="copc">—</span><span class="cdi-sub"><span data-draw="k-pm-venm" data-source="sel" data-field="ventas_mes" data-row="0" data-fmt="int">—</span> ventas nuevas · ticket <span data-draw="k-pm-ticm" data-source="sel" data-field="ticket_mes_cop" data-row="0" data-fmt="copc">—</span></span></div>
+      <div class="cdi-card cdi-roas"><span class="cdi-muted">ROAS del mes</span><span class="cdi-big" data-draw="k-pm-roas" data-source="sel" data-field="roas_mes" data-row="0" data-fmt="roas">—</span><span class="cdi-sub">Inversión del mes <span data-draw="k-pm-inv" data-source="sel" data-field="inv_mes_cop" data-row="0" data-fmt="copc">—</span></span></div>
+      <div class="cdi-card"><span class="cdi-muted">Recaudado − inversión del mes</span><span class="cdi-big" data-draw="k-pm-mar" data-source="sel" data-field="margen_mes_cop" data-row="0" data-fmt="copc">—</span><span class="cdi-sub">sin descontar comisiones</span></div>
+      <div class="cdi-card cdi-roas cdi-no-vsl"><span class="cdi-muted">Recaudo acumulado al cierre</span><span class="cdi-big" data-draw="k-pm-acu" data-source="sel" data-field="acum_mes_cop" data-row="0" data-fmt="copc">—</span><span class="cdi-sub"><span data-draw="k-pm-pcta" data-source="sel" data-field="pct_acum_mes" data-row="0" data-fmt="pct">—</span> del total recaudado al cierre</span></div>
+      <div class="cdi-card cdi-inv cdi-no-vsl"><span class="cdi-muted">Pendiente por recaudar hoy</span><span class="cdi-big" data-draw="k-pm-pen" data-source="sel" data-field="pendiente_cop" data-row="0" data-fmt="copc">—</span><span class="cdi-sub">saldo de cuotas del lanzamiento</span></div>
     </div>
 
     <div class="cdi-grid2">
@@ -278,8 +277,8 @@ body { min-height: 100vh; }
     </div>
 
     <div class="cdi-block cdi-solo-vsl" id="t-fuentes">
-      <h2>VSL por fuente (noviembre)</h2>
-      <p class="cdi-muted">Según el informe por fuente de noviembre. El ROAS de cada fuente es su recaudo ÷ su inversión; lo orgánico (DM y bio) no tiene inversión.</p>
+      <h2 data-draw="tit-fuentes">VSL por fuente</h2>
+      <p class="cdi-muted">Según el informe por fuente del tracker High Ticket. El ROAS de cada fuente es su recaudo ÷ su inversión; lo orgánico (DM y bio) no tiene inversión.</p>
       <div class="cdi-tablewrap">
         <table class="cdi-table" data-source="fuentes_calc" data-row-key="fuente">
           <thead><tr>
@@ -369,6 +368,8 @@ body { min-height: 100vh; }
       <li><b>Pendiente por recaudar:</b> saldo de cuotas que High Ventas muestra para cada venta incluida.</li>
       <li><b>% recaudo:</b> recaudado ÷ total vendido.</li>
       <li><b>Vistas por mes:</b> suman solo los pagos recibidos en ese mes. Una venta de octubre pagada en noviembre sigue siendo del lanzamiento de octubre, pero su pago cuenta en noviembre.</li>
+      <li><b>Inversión y ROAS del mes:</b> solo la inversión hecha en ese mes (la del Lanzamiento Octubre es de octubre). ROAS del mes = recaudado en el mes ÷ inversión del mes.</li>
+      <li><b>VSL High Ticket por mes:</b> se mira como un mes independiente, sin acumulado, total generado ni pendiente.</li>
       <li><b>Recaudo acumulado al cierre:</b> todo lo recaudado desde el inicio hasta el último día del mes elegido.</li>
       <li><b>ROAS:</b> recaudado ÷ inversión en pauta. <b>Recaudado − inversión</b> no descuenta comisiones ni otros costos.</li>
       <li><b>Conversión:</b> todo se pasa a pesos y a dólares con la TRM de <code>data/config.json</code>, no con la del día de cada pago.</li>
@@ -376,7 +377,7 @@ body { min-height: 100vh; }
     </ul>
   </details>
 </div>
-<script src="assets/app.js?v=mes2"></script>
-<script src="assets/main.js?v=mes2"></script>
+<script src="assets/app.js?v=mes3"></script>
+<script src="assets/main.js?v=mes3"></script>
 </body>
 </html>
