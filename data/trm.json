@@ -1,5 +1,15 @@
 [
  {
+  "vigencia_desde": "2026-12-03",
+  "vigencia_hasta": "2026-12-03",
+  "trm_cop": 3468.37
+ },
+ {
+  "vigencia_desde": "2026-12-02",
+  "vigencia_hasta": "2026-12-02",
+  "trm_cop": 3490.6
+ },
+ {
   "vigencia_desde": "2026-12-01",
   "vigencia_hasta": "2026-12-01",
   "trm_cop": 3495.77

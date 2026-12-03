@@ -34,173 +34,172 @@
   };
   const money = (v, mon) => (!isNum(v) ? '—' : mon === 'USD' ? 'US$ ' + fInt(Number(v)) : '$' + fInt(Number(v)));
 
-  // ---------- cálculos (se pueden revisar en Fuentes) ----------
+  // ---------- reglas comunes ----------
+  // Fecha de venta y fecha de pago van separadas: la venta define el lanzamiento,
+  // el pago define el mes en que entró el dinero. Solo cuentan pagos "Incluido".
+  const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  const nombreMes = (m) => (m && /^\d{4}-\d{2}$/.test(m) ? MESES[Number(m.slice(5)) - 1] : m);
+  const EXCL = ['Duplicada', 'Devolución', 'Sin soporte', 'Prueba'];
+  const ctx = () => {
+    const prm = dash.params();
+    const trm = Number(prm.trm) || 3468.37;
+    const mes = prm.mes && prm.mes !== 'todo' ? prm.mes : null;
+    return { prm, trm, mes, p: prm.proyecto || 'total', aCop: (v, m) => (m === 'USD' ? Number(v || 0) * trm : Number(v || 0)) };
+  };
+  const mesDe = (f) => String(f || '').slice(0, 7);
+  const pagosOk = (pagos) => pagos.filter((r) => r.estado === 'Incluido');
+  const delProy = (p) => (r) => p === 'total' || r.proyecto === p;
+  const enMes = (mes) => (r) => !mes || mesDe(r.fecha) === mes;
+
+  // ---------- cálculos ----------
   dash.calc('resumen', {
-    title: 'Resumen por proyecto',
-    description: 'Ventas, ingresos cobrados, inversión y ROAS (ingresos cobrados ÷ inversión) de cada proyecto, con la TRM y las fechas elegidas.',
+    title: 'Resumen por lanzamiento',
+    description: 'Vendido, recaudado, pendiente, % de recaudo, recaudo por mes de pago, inversión y ROAS de cada lanzamiento, más los valores del mes elegido.',
     inputs: ['pagos', 'ventas', 'inversiones'],
     fn: (pagos, ventas, inversiones) => {
-      const prm = dash.params();
-      const trm = Number(prm.trm) || 3495.77;
-      const desde = prm.desde || '0000-01-01', hasta = prm.hasta || '9999-12-31';
-      const aCop = (v, m) => (m === 'USD' ? Number(v || 0) * trm : Number(v || 0));
-      const enRango = (f) => f >= desde && f <= hasta;
-      const nombres = { oct: 'Lanzamiento Octubre', mx: 'Lanzamiento México', bf: 'Black Friday', latam: 'Lanzamiento Latam', vsl: 'VSL High Ticket', total: 'Consolidado' };
-      const excl = ['Duplicada', 'Devolución', 'Sin soporte', 'Prueba'];
-      const filas = ['oct', 'mx', 'bf', 'latam', 'vsl'].map((id) => {
-        const pg = pagos.filter((r) => r.proyecto === id && r.estado === 'Incluido' && enRango(r.fecha));
-        const vt = ventas.filter((r) => r.proyecto === id && r.estado === 'Incluida' && enRango(r.fecha));
-        const cobrado = pg.reduce((s, r) => s + aCop(r.valor, r.moneda), 0);
+      const { trm, mes, aCop } = ctx();
+      const ok = pagosOk(pagos);
+      const meses = [...new Set(ok.map((r) => mesDe(r.fecha)))].sort();
+      const clave = (r) => String(r.cliente || r.id).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
+      const fila = (id) => {
+        const pg = ok.filter(delProy(id));
+        const vt = ventas.filter((r) => delProy(id)(r) && r.estado === 'Incluida');
+        const sumP = (arr) => arr.reduce((s, r) => s + aCop(r.valor, r.moneda), 0);
         const bruto = vt.reduce((s, r) => s + aCop(r.pactado, r.moneda), 0);
-        const saldo = vt.reduce((s, r) => s + aCop(r.saldo, r.moneda), 0);
-        const inversion = inversiones.filter((r) => r.proyecto === id).reduce((s, r) => s + aCop(r.monto, r.moneda), 0);
-        const atribuido = cobrado;
-        const clientes = new Set(vt.map((r) => String(r.cliente || r.id).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim())).size;
-        const fechas = pg.map((r) => r.fecha).sort();
-        return {
-          proyecto: id, nombre: nombres[id], ventas: vt.length, clientes, pagos: pg.length,
-          pendientes: ventas.filter((r) => r.proyecto === id && r.estado === 'Pendiente' && enRango(r.fecha)).length,
-          excluidas: ventas.filter((r) => r.proyecto === id && excl.includes(r.estado) && enRango(r.fecha)).length,
-          bruto_cop: bruto, cobrado_cop: cobrado, cobrado_usd: cobrado / trm, saldo_cop: saldo,
-          atribuido_cop: atribuido, inversion_cop: inversion, inversion_usd: inversion / trm,
-          roas_atribuido: inversion ? atribuido / inversion : null, roas_total: inversion ? cobrado / inversion : null,
-          margen_cop: cobrado - inversion, ticket_cop: vt.length ? bruto / vt.length : null,
-          inicio: fechas[0] || null, fin: fechas[fechas.length - 1] || null, trm,
+        const cobradoVentas = vt.reduce((s, r) => s + aCop(r.cobrado, r.moneda), 0);
+        const recaudado = sumP(pg);
+        const pendiente = vt.reduce((s, r) => s + aCop(r.saldo, r.moneda), 0);
+        const inversion = inversiones.filter(delProy(id)).reduce((s, r) => s + aCop(r.monto, r.moneda), 0);
+        const fv = vt.map((r) => r.fecha).sort();
+        const o = {
+          proyecto: id, nombre: NOMBRE[id], trm, meses,
+          ventas: vt.length, clientes: new Set(vt.map(clave)).size, pagos: pg.length,
+          pendientes: ventas.filter((r) => delProy(id)(r) && r.estado === 'Pendiente').length,
+          excluidas: ventas.filter((r) => delProy(id)(r) && EXCL.includes(r.estado)).length,
+          bruto_cop: bruto, recaudado_cop: recaudado, recaudado_usd: recaudado / trm, pendiente_cop: pendiente,
+          pct_recaudo: bruto ? cobradoVentas / bruto : null,
+          inversion_cop: inversion, inversion_usd: inversion / trm,
+          roas: inversion ? recaudado / inversion : null, margen_cop: recaudado - inversion,
+          ticket_cop: vt.length ? bruto / vt.length : null,
+          inicio: fv[0] || null, fin: fv[fv.length - 1] || null,
+          corte: ok.map((r) => r.fecha).sort().pop() || null,
         };
-      });
-      const suma = (k) => filas.reduce((s, r) => s + (Number(r[k]) || 0), 0);
-      const t = { proyecto: 'total', nombre: nombres.total, trm };
-      ['ventas', 'clientes', 'pagos', 'pendientes', 'excluidas', 'bruto_cop', 'cobrado_cop', 'saldo_cop', 'atribuido_cop', 'inversion_cop'].forEach((k) => { t[k] = suma(k); });
-      t.cobrado_usd = t.cobrado_cop / trm; t.inversion_usd = t.inversion_cop / trm;
-      t.roas_atribuido = t.inversion_cop ? t.atribuido_cop / t.inversion_cop : null;
-      t.roas_total = t.inversion_cop ? t.cobrado_cop / t.inversion_cop : null;
-      t.margen_cop = t.cobrado_cop - t.inversion_cop;
-      t.ticket_cop = t.ventas ? t.bruto_cop / t.ventas : null;
-      const ini = filas.map((r) => r.inicio).filter(Boolean).sort(), fin = filas.map((r) => r.fin).filter(Boolean).sort();
-      t.inicio = ini[0] || null; t.fin = fin[fin.length - 1] || null;
-      return [...filas, t];
+        meses.forEach((m) => { const a = pg.filter(enMes(m)); o['rec_' + m] = sumP(a); o['n_' + m] = a.length; });
+        if (mes) {
+          const pm = pg.filter(enMes(mes));
+          const ant = pm.filter((r) => !r.fecha_venta || mesDe(r.fecha_venta) < mes);
+          const vm = vt.filter(enMes(mes));
+          o.rec_mes_cop = sumP(pm); o.rec_mes_usd = o.rec_mes_cop / trm; o.pagos_mes = pm.length;
+          o.rec_mes_ant_cop = sumP(ant);
+          o.acum_mes_cop = sumP(pg.filter((r) => mesDe(r.fecha) <= mes));
+          o.ventas_mes = vm.length; o.bruto_mes_cop = vm.reduce((s, r) => s + aCop(r.pactado, r.moneda), 0);
+          o.pct_mes = bruto ? o.rec_mes_cop / bruto : null;
+          o.pct_acum_mes = bruto ? o.acum_mes_cop / bruto : null;
+        }
+        return o;
+      };
+      return [...PROY.map(fila), fila('total')];
     },
   });
 
   dash.calc('sel', {
-    title: 'Proyecto elegido',
-    description: 'La fila del resumen del proyecto que está abierto.',
+    title: 'Lanzamiento elegido',
+    description: 'La fila del resumen del lanzamiento que está abierto.',
     inputs: ['resumen'],
-    fn: (resumen) => {
-      const p = dash.params().proyecto || 'total';
-      return (resumen || []).filter((r) => r.proyecto === p);
+    fn: (resumen) => { const p = dash.params().proyecto || 'total'; return (resumen || []).filter((r) => r.proyecto === p); },
+  });
+
+  dash.calc('mensual', {
+    title: 'Recaudo por mes de pago',
+    description: 'Pagos incluidos sumados por mes en que entró el dinero y por lanzamiento.',
+    inputs: ['pagos'],
+    fn: (pagos) => {
+      const { aCop } = ctx();
+      const m = new Map();
+      pagosOk(pagos).forEach((r) => {
+        const k = mesDe(r.fecha) + '|' + r.proyecto;
+        const o = m.get(k) || { mes: mesDe(r.fecha), proyecto: r.proyecto, pagos: 0, cop: 0 };
+        o.pagos += 1; o.cop += aCop(r.valor, r.moneda); m.set(k, o);
+      });
+      return [...m.values()].sort((a, b) => (a.mes < b.mes ? -1 : a.mes > b.mes ? 1 : 0));
     },
   });
 
-  dash.calc('destacados', {
-    title: 'Proyectos destacados',
-    description: 'Qué proyecto tuvo más ingresos, mejor ROAS, más inversión y más ingresos menos inversión.',
-    inputs: ['resumen'],
-    fn: (resumen) => {
-      const filas = (resumen || []).filter((r) => r.proyecto !== 'total');
-      const top = (k) => filas.filter((r) => r[k] !== null && r[k] !== undefined).sort((a, b) => b[k] - a[k])[0];
-      return [['ingresos', 'cobrado_cop'], ['roas', 'roas_atribuido'], ['inversion', 'inversion_cop'], ['margen', 'margen_cop']].map(([criterio, k]) => {
-        const r = top(k);
-        return { criterio, proyecto: r ? r.proyecto : null, nombre: r ? r.nombre : null, valor: r ? r[k] : null };
+  dash.calc('dist_mes', {
+    title: 'Recaudo del mes por lanzamiento',
+    description: 'Lo que entró en el mes elegido, repartido por el lanzamiento de cada venta.',
+    inputs: ['pagos'],
+    fn: (pagos) => {
+      const { mes, aCop } = ctx();
+      const m = new Map();
+      pagosOk(pagos).filter(enMes(mes)).forEach((r) => {
+        const o = m.get(r.proyecto) || { lanzamiento: CORTO[r.proyecto], pagos: 0, cop: 0 };
+        o.pagos += 1; o.cop += aCop(r.valor, r.moneda); m.set(r.proyecto, o);
       });
+      return [...m.values()].sort((a, b) => b.cop - a.cop);
+    },
+  });
+
+  dash.calc('origen', {
+    title: 'Recaudo según el mes de la venta',
+    description: 'Lo recaudado en el periodo elegido, agrupado por el mes en que se hizo cada venta.',
+    inputs: ['pagos'],
+    fn: (pagos) => {
+      const { p, mes, aCop } = ctx();
+      const m = new Map();
+      pagosOk(pagos).filter(delProy(p)).filter(enMes(mes)).forEach((r) => {
+        const mv = r.fecha_venta ? mesDe(r.fecha_venta) : '0000-00';
+        const o = m.get(mv) || { orden: mv, origen: mv === '0000-00' ? 'Cuotas de ventas de octubre' : 'Ventas de ' + nombreMes(mv), pagos: 0, cop: 0 };
+        o.pagos += 1; o.cop += aCop(r.valor, r.moneda); m.set(mv, o);
+      });
+      return [...m.values()].sort((a, b) => (a.orden < b.orden ? -1 : 1));
     },
   });
 
   dash.calc('diario', {
-    title: 'Ingresos por día',
-    description: 'Pagos incluidos sumados por día y proyecto, en pesos con la TRM elegida.',
+    title: 'Recaudo por día',
+    description: 'Pagos incluidos sumados por día de pago y lanzamiento, dentro del mes elegido.',
     inputs: ['pagos'],
     fn: (pagos) => {
-      const prm = dash.params();
-      const trm = Number(prm.trm) || 3495.77;
-      const desde = prm.desde || '0000-01-01', hasta = prm.hasta || '9999-12-31';
+      const { mes, aCop } = ctx();
       const m = new Map();
-      pagos.filter((r) => r.estado === 'Incluido' && r.fecha >= desde && r.fecha <= hasta).forEach((r) => {
+      pagosOk(pagos).filter(enMes(mes)).forEach((r) => {
         const k = r.fecha + '|' + r.proyecto;
-        const v = r.moneda === 'USD' ? Number(r.valor) * trm : Number(r.valor);
         const o = m.get(k) || { fecha: r.fecha, proyecto: r.proyecto, pagos: 0, cop: 0 };
-        o.pagos += 1; o.cop += v; m.set(k, o);
+        o.pagos += 1; o.cop += aCop(r.valor, r.moneda); m.set(k, o);
       });
       return [...m.values()].sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0));
     },
   });
 
-  dash.calc('medios', {
-    title: 'Ingresos por medio de pago',
-    description: 'Pagos incluidos del proyecto abierto, por medio de pago.',
+  const porCampo = (campo, titulo) => dash.calc(campo + 's', {
+    title: 'Recaudo por ' + titulo,
+    description: 'Pagos incluidos del lanzamiento abierto y del mes elegido, por ' + titulo + '.',
     inputs: ['pagos'],
     fn: (pagos) => {
-      const prm = dash.params();
-      const trm = Number(prm.trm) || 3495.77;
-      const p = prm.proyecto || 'total';
-      const desde = prm.desde || '0000-01-01', hasta = prm.hasta || '9999-12-31';
+      const { p, mes, aCop } = ctx();
       const m = new Map();
-      pagos.filter((r) => r.estado === 'Incluido' && (p === 'total' || r.proyecto === p) && r.fecha >= desde && r.fecha <= hasta).forEach((r) => {
-        const k = r.medio || 'Sin dato';
-        const o = m.get(k) || { medio: k, pagos: 0, cop: 0 };
-        o.pagos += 1;
-        o.cop += r.moneda === 'USD' ? Number(r.valor) * trm : Number(r.valor);
-        m.set(k, o);
+      pagosOk(pagos).filter(delProy(p)).filter(enMes(mes)).forEach((r) => {
+        const k = r[campo] || 'Sin dato';
+        const o = m.get(k) || { [campo]: k, pagos: 0, cop: 0 };
+        o.pagos += 1; o.cop += aCop(r.valor, r.moneda); m.set(k, o);
       });
       return [...m.values()].sort((a, b) => b.cop - a.cop);
     },
   });
-  dash.calc('closers', {
-    title: 'Ingresos por closer',
-    description: 'Pagos incluidos del proyecto abierto, por closer.',
-    inputs: ['pagos'],
-    fn: (pagos) => {
-      const prm = dash.params();
-      const trm = Number(prm.trm) || 3495.77;
-      const p = prm.proyecto || 'total';
-      const desde = prm.desde || '0000-01-01', hasta = prm.hasta || '9999-12-31';
-      const m = new Map();
-      pagos.filter((r) => r.estado === 'Incluido' && (p === 'total' || r.proyecto === p) && r.fecha >= desde && r.fecha <= hasta).forEach((r) => {
-        const k = r.closer || 'Sin dato';
-        const o = m.get(k) || { closer: k, pagos: 0, cop: 0 };
-        o.pagos += 1;
-        o.cop += r.moneda === 'USD' ? Number(r.valor) * trm : Number(r.valor);
-        m.set(k, o);
-      });
-      return [...m.values()].sort((a, b) => b.cop - a.cop);
-    },
-  });
-  dash.calc('setters', {
-    title: 'Ingresos por setter',
-    description: 'Pagos incluidos del proyecto abierto, por setter.',
-    inputs: ['pagos'],
-    fn: (pagos) => {
-      const prm = dash.params();
-      const trm = Number(prm.trm) || 3495.77;
-      const p = prm.proyecto || 'total';
-      const desde = prm.desde || '0000-01-01', hasta = prm.hasta || '9999-12-31';
-      const m = new Map();
-      pagos.filter((r) => r.estado === 'Incluido' && (p === 'total' || r.proyecto === p) && r.fecha >= desde && r.fecha <= hasta).forEach((r) => {
-        const k = r.setter || 'Sin dato';
-        const o = m.get(k) || { setter: k, pagos: 0, cop: 0 };
-        o.pagos += 1;
-        o.cop += r.moneda === 'USD' ? Number(r.valor) * trm : Number(r.valor);
-        m.set(k, o);
-      });
-      return [...m.values()].sort((a, b) => b.cop - a.cop);
-    },
-  });
+  porCampo('medio', 'medio de pago'); porCampo('closer', 'closer'); porCampo('setter', 'setter');
 
   dash.calc('productos', {
     title: 'Ventas por producto',
-    description: 'Ventas brutas incluidas del proyecto abierto, por producto (GO o MAX).',
+    description: 'Valor vendido del lanzamiento abierto por producto; en un mes, solo las ventas hechas en ese mes.',
     inputs: ['ventas'],
     fn: (ventas) => {
-      const prm = dash.params();
-      const trm = Number(prm.trm) || 3495.77;
-      const p = prm.proyecto || 'total';
-      const desde = prm.desde || '0000-01-01', hasta = prm.hasta || '9999-12-31';
+      const { p, mes, aCop } = ctx();
       const m = new Map();
-      ventas.filter((r) => r.estado === 'Incluida' && (p === 'total' || r.proyecto === p) && r.fecha >= desde && r.fecha <= hasta).forEach((r) => {
+      ventas.filter((r) => r.estado === 'Incluida' && delProy(p)(r) && enMes(mes)(r)).forEach((r) => {
         const k = r.producto || 'Sin dato';
         const o = m.get(k) || { producto: k, ventas: 0, cop: 0 };
-        o.ventas += 1; o.cop += r.moneda === 'USD' ? Number(r.pactado || 0) * trm : Number(r.pactado || 0);
-        m.set(k, o);
+        o.ventas += 1; o.cop += aCop(r.pactado, r.moneda); m.set(k, o);
       });
       return [...m.values()].sort((a, b) => b.cop - a.cop);
     },
@@ -297,7 +296,7 @@
     el.replaceChildren();
     if (estadoNoOk(el, d)) return;
     const rows = d.data || [];
-    if (!rows.length) { mensaje(el, 'Sin datos para el periodo elegido.'); return; }
+    if (!rows.length) { mensaje(el, 'Sin datos en el periodo elegido.'); return; }
     const W = Math.max(280, el.clientWidth), rowH = 30;
     const H = rows.length * rowH + 16;
     const svg = svgNS(el, W, H, label);
@@ -316,62 +315,99 @@
       .on('mouseleave', () => tip.hide());
     g.append('text').attr('class', 'cdi-lbl').attr('x', (r) => x(r.cop) + 6).attr('y', (r) => y(r[cat]) + y.bandwidth() / 2).attr('dy', '0.35em').text((r) => FMT.copc(r.cop));
   }
-  dash.draw('ch-medios', (el) => hbar(el, 'medios', 'medio', 'pagos', 'Ingresos por medio de pago'));
-  dash.draw('ch-closers', (el) => hbar(el, 'closers', 'closer', 'pagos', 'Ingresos por closer'));
-  dash.draw('ch-setters', (el) => hbar(el, 'setters', 'setter', 'pagos', 'Ingresos por setter'));
+  dash.draw('ch-medios', (el) => hbar(el, 'medios', 'medio', 'pagos', 'Recaudo por medio de pago'));
+  dash.draw('ch-closers', (el) => hbar(el, 'closers', 'closer', 'pagos', 'Recaudo por closer'));
+  dash.draw('ch-setters', (el) => hbar(el, 'setters', 'setter', 'pagos', 'Recaudo por setter'));
   dash.draw('ch-productos', (el) => hbar(el, 'productos', 'producto', 'ventas', 'Ventas brutas por producto'));
 
-  // Comparativo ingresos vs inversión por proyecto
+  dash.draw('ch-dist-mes', (el) => hbar(el, 'dist_mes', 'lanzamiento', 'pagos', 'Recaudo del mes por lanzamiento'));
+  dash.draw('ch-origen', (el) => hbar(el, 'origen', 'origen', 'pagos', 'Recaudo según el mes de la venta'));
+
+  // Recaudo e inversión por lanzamiento (todo el histórico)
   dash.draw('ch-comparativo', (el) => {
     const d = dash.data('resumen');
     el.replaceChildren();
     if (estadoNoOk(el, d)) return;
     const rows = (d.data || []).filter((r) => r.proyecto !== 'total');
     const W = Math.max(300, el.clientWidth), grupo = 54, H = rows.length * grupo + 24;
-    const svg = svgNS(el, W, H, 'Ingresos cobrados e inversión por proyecto, con su ROAS');
+    const svg = svgNS(el, W, H, 'Recaudado e inversión por lanzamiento, con su ROAS');
     const probe = svg.append('text');
     const left = Math.min(W * 0.32, d3.max(rows, (r) => { probe.text(CORTO[r.proyecto]); return probe.node().getComputedTextLength(); }) + 12);
     probe.attr('class', 'cdi-lbl').text('$999,9 M · 9,99x');
     const right = probe.node().getComputedTextLength() + 12;
     probe.remove();
-    const max = d3.max(rows, (r) => Math.max(r.cobrado_cop, r.inversion_cop)) || 1;
+    const max = d3.max(rows, (r) => Math.max(r.recaudado_cop, r.inversion_cop)) || 1;
     const x = d3.scaleLinear().domain([0, max]).range([left, W - right]);
     const tip = tooltip(el);
     rows.forEach((r, i) => {
       const y0 = 8 + i * grupo;
       svg.append('text').attr('x', left - 8).attr('y', y0 + 19).attr('text-anchor', 'end').text(CORTO[r.proyecto]);
-      svg.append('rect').attr('x', left).attr('y', y0 + 4).attr('height', 16).attr('rx', 2).attr('width', Math.max(1, x(r.cobrado_cop) - left)).style('fill', PAL.ing)
-        .on('mousemove', (ev) => tip.show(ev, [r.nombre, 'Ingresos cobrados ' + FMT.cop(r.cobrado_cop), FMT.usd(r.cobrado_usd)])).on('mouseleave', () => tip.hide());
+      svg.append('rect').attr('x', left).attr('y', y0 + 4).attr('height', 16).attr('rx', 2).attr('width', Math.max(1, x(r.recaudado_cop) - left)).style('fill', PAL.ing)
+        .on('mousemove', (ev) => tip.show(ev, [r.nombre, 'Recaudado ' + FMT.cop(r.recaudado_cop), FMT.usd(r.recaudado_usd)])).on('mouseleave', () => tip.hide());
       svg.append('rect').attr('x', left).attr('y', y0 + 22).attr('height', 16).attr('rx', 2).attr('width', Math.max(1, x(r.inversion_cop) - left)).style('fill', PAL.inv)
         .on('mousemove', (ev) => tip.show(ev, [r.nombre, 'Inversión ' + FMT.cop(r.inversion_cop), FMT.usd(r.inversion_usd)])).on('mouseleave', () => tip.hide());
-      svg.append('text').attr('class', 'cdi-lbl').attr('x', x(Math.max(r.cobrado_cop, r.inversion_cop)) + 6).attr('y', y0 + 25)
-        .text(`${FMT.copc(r.cobrado_cop)} · ${FMT.roas(r.roas_atribuido)}`);
+      svg.append('text').attr('class', 'cdi-lbl').attr('x', x(Math.max(r.recaudado_cop, r.inversion_cop)) + 6).attr('y', y0 + 25)
+        .text(`${FMT.copc(r.recaudado_cop)} · ${FMT.roas(r.roas)}`);
     });
   });
 
-  // Barras apiladas por día y proyecto (consolidado)
-  dash.draw('ch-diario-todos', (el) => {
-    const d = dash.data('diario');
+  // Recaudo por mes de pago, apilado por lanzamiento (consolidado)
+  dash.draw('ch-mensual', (el) => {
+    const d = dash.data('mensual');
     el.replaceChildren();
     if (estadoNoOk(el, d)) return;
     const rows = d.data || [];
-    if (!rows.length) { mensaje(el, 'Sin ingresos en el periodo elegido.'); return; }
-    const fechas = [...new Set(rows.map((r) => r.fecha))].sort();
-    const tabla = fechas.map((f) => { const o = { fecha: f }; PROY.forEach((p) => { o[p] = 0; }); rows.filter((r) => r.fecha === f).forEach((r) => { o[r.proyecto] += r.cop; }); return o; });
+    if (!rows.length) { mensaje(el, 'Sin recaudo registrado.'); return; }
+    const sel = ctx().mes;
+    const meses = [...new Set(rows.map((r) => r.mes))].sort();
+    const tabla = meses.map((mm) => { const o = { mes: mm }; PROY.forEach((p) => { o[p] = 0; }); rows.filter((r) => r.mes === mm).forEach((r) => { o[r.proyecto] += r.cop; }); return o; });
+    const tot = (o) => PROY.reduce((s, p) => s + o[p], 0);
     const series = d3.stack().keys(PROY)(tabla);
-    const W = Math.max(300, el.clientWidth), H = 280, m = { t: 10, r: 8, b: 28, l: 64 };
-    const svg = svgNS(el, W, H, 'Ingresos cobrados por día, apilados por proyecto');
-    const x = d3.scaleBand().domain(fechas).range([m.l, W - m.r]).padding(0.15);
-    const y = d3.scaleLinear().domain([0, d3.max(tabla, (o) => PROY.reduce((s, p) => s + o[p], 0)) || 1]).nice().range([H - m.b, m.t]);
+    const W = Math.max(300, el.clientWidth), H = 300, m = { t: 26, r: 8, b: 28, l: 64 };
+    const svg = svgNS(el, W, H, 'Recaudo por mes de pago, apilado por lanzamiento');
+    const x = d3.scaleBand().domain(meses).range([m.l, W - m.r]).padding(0.35);
+    const y = d3.scaleLinear().domain([0, d3.max(tabla, tot) || 1]).nice().range([H - m.b, m.t]);
     svg.append('g').attr('class', 'cdi-gridl').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickSize(-(W - m.l - m.r)).tickFormat((v) => FMT.copc(v))).call((g) => g.select('.domain').remove());
-    const cada = Math.ceil(fechas.length / Math.max(2, Math.floor((W - m.l) / 56)));
-    svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues(fechas.filter((f, i) => i % cada === 0)).tickFormat((f) => f.slice(8) + '/' + f.slice(5, 7)));
+    svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickFormat((mm) => nombreMes(mm)));
     const tip = tooltip(el);
     svg.selectAll('g.s').data(series).join('g').attr('class', 's').style('fill', (s, i) => PAL.proy[i % PAL.proy.length])
-      .selectAll('rect').data((s) => s.map((p) => Object.assign(p, { key: s.key }))).join('rect')
-      .attr('x', (p) => x(p.data.fecha)).attr('width', x.bandwidth()).attr('y', (p) => y(p[1])).attr('height', (p) => Math.max(0, y(p[0]) - y(p[1])))
-      .on('mousemove', (ev, p) => tip.show(ev, [FMT.fecha(p.data.fecha), NOMBRE[p.key] + ': ' + FMT.cop(p[1] - p[0]), 'Total del día: ' + FMT.cop(PROY.reduce((s, k) => s + p.data[k], 0))]))
+      .selectAll('rect').data((s) => s.map((pt) => Object.assign(pt, { key: s.key }))).join('rect')
+      .attr('x', (pt) => x(pt.data.mes)).attr('width', x.bandwidth()).attr('y', (pt) => y(pt[1])).attr('height', (pt) => Math.max(0, y(pt[0]) - y(pt[1])))
+      .style('opacity', (pt) => (!sel || pt.data.mes === sel ? 1 : 0.35))
+      .on('mousemove', (ev, pt) => tip.show(ev, ['Recaudo de ' + nombreMes(pt.data.mes), NOMBRE[pt.key] + ': ' + FMT.cop(pt[1] - pt[0]), 'Total del mes: ' + FMT.cop(tot(pt.data))]))
       .on('mouseleave', () => tip.hide());
+    svg.selectAll('text.t').data(tabla).join('text').attr('class', 'cdi-lbl').attr('text-anchor', 'middle')
+      .attr('x', (o) => x(o.mes) + x.bandwidth() / 2).attr('y', (o) => y(tot(o)) - 7).text((o) => FMT.copc(tot(o)));
+  });
+
+  // Recaudo por mes + acumulado (lanzamiento)
+  dash.draw('ch-mensual-proy', (el) => {
+    const d = dash.data('mensual');
+    el.replaceChildren();
+    if (estadoNoOk(el, d)) return;
+    const { p, mes: sel } = ctx();
+    const m0 = new Map();
+    (d.data || []).filter(delProy(p)).forEach((r) => { const o = m0.get(r.mes) || { mes: r.mes, cop: 0, pagos: 0 }; o.cop += r.cop; o.pagos += r.pagos; m0.set(r.mes, o); });
+    const rows = [...m0.values()].sort((a, b) => (a.mes < b.mes ? -1 : 1));
+    if (!rows.length) { mensaje(el, 'Sin recaudo registrado.'); return; }
+    let acc = 0; rows.forEach((r) => { acc += r.cop; r.acum = acc; });
+    const W = Math.max(300, el.clientWidth), H = 260, m = { t: 26, r: 70, b: 28, l: 64 };
+    const svg = svgNS(el, W, H, 'Recaudo por mes y acumulado del lanzamiento');
+    const x = d3.scaleBand().domain(rows.map((r) => r.mes)).range([m.l, W - m.r]).padding(0.35);
+    const y = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.cop) || 1]).nice().range([H - m.b, m.t]);
+    const y2 = d3.scaleLinear().domain([0, acc || 1]).nice().range([H - m.b, m.t]);
+    svg.append('g').attr('class', 'cdi-gridl').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickSize(-(W - m.l - m.r)).tickFormat((v) => FMT.copc(v))).call((g) => g.select('.domain').remove());
+    svg.append('g').attr('transform', `translate(${W - m.r},0)`).call(d3.axisRight(y2).ticks(4).tickFormat((v) => FMT.copc(v))).call((g) => g.select('.domain').remove());
+    svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickFormat((mm) => nombreMes(mm)));
+    const tip = tooltip(el);
+    svg.selectAll('rect.b').data(rows).join('rect').attr('class', 'b').attr('x', (r) => x(r.mes)).attr('width', x.bandwidth()).attr('y', (r) => y(r.cop)).attr('height', (r) => y(0) - y(r.cop)).attr('rx', 2)
+      .style('fill', PAL.ing).style('opacity', (r) => (!sel || r.mes === sel ? 1 : 0.35))
+      .on('mousemove', (ev, r) => tip.show(ev, ['Recaudo de ' + nombreMes(r.mes), FMT.cop(r.cop), `${r.pagos} pagos`, 'Acumulado: ' + FMT.cop(r.acum)])).on('mouseleave', () => tip.hide());
+    svg.selectAll('text.t').data(rows).join('text').attr('class', 'cdi-lbl').attr('text-anchor', 'middle')
+      .attr('x', (r) => x(r.mes) + x.bandwidth() / 2).attr('y', (r) => y(r.cop) - 7).text((r) => FMT.copc(r.cop));
+    const line = d3.line().x((r) => x(r.mes) + x.bandwidth() / 2).y((r) => y2(r.acum));
+    svg.append('path').datum(rows).attr('d', line).style('fill', 'none').style('stroke', PAL.acum).style('stroke-width', 2);
+    svg.selectAll('circle.a').data(rows).join('circle').attr('class', 'a').attr('cx', (r) => x(r.mes) + x.bandwidth() / 2).attr('cy', (r) => y2(r.acum)).attr('r', 4).style('fill', PAL.acum);
   });
 
   // Barras por día + acumulado (proyecto)
@@ -383,10 +419,10 @@
     const m0 = new Map();
     (d.data || []).filter((r) => p === 'total' || r.proyecto === p).forEach((r) => { const o = m0.get(r.fecha) || { fecha: r.fecha, cop: 0, pagos: 0 }; o.cop += r.cop; o.pagos += r.pagos; m0.set(r.fecha, o); });
     const rows = [...m0.values()].sort((a, b) => (a.fecha < b.fecha ? -1 : 1));
-    if (!rows.length) { mensaje(el, 'Sin ingresos en el periodo elegido.'); return; }
+    if (!rows.length) { mensaje(el, 'Sin recaudo en el periodo elegido.'); return; }
     let acc = 0; rows.forEach((r) => { acc += r.cop; r.acum = acc; });
     const W = Math.max(300, el.clientWidth), H = 280, m = { t: 12, r: 70, b: 28, l: 64 };
-    const svg = svgNS(el, W, H, 'Ingresos cobrados por día y acumulado del proyecto');
+    const svg = svgNS(el, W, H, 'Recaudo por día y acumulado del periodo');
     const x = d3.scaleBand().domain(rows.map((r) => r.fecha)).range([m.l, W - m.r]).padding(0.2);
     const y = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.cop) || 1]).nice().range([H - m.b, m.t]);
     const y2 = d3.scaleLinear().domain([0, acc || 1]).nice().range([H - m.b, m.t]);
@@ -396,7 +432,7 @@
     svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues(rows.map((r) => r.fecha).filter((f, i) => i % cada === 0)).tickFormat((f) => f.slice(8) + '/' + f.slice(5, 7)));
     const tip = tooltip(el);
     svg.selectAll('rect.b').data(rows).join('rect').attr('class', 'b').attr('x', (r) => x(r.fecha)).attr('width', x.bandwidth()).attr('y', (r) => y(r.cop)).attr('height', (r) => y(0) - y(r.cop)).attr('rx', 2).style('fill', PAL.ing)
-      .on('mousemove', (ev, r) => tip.show(ev, [FMT.fecha(r.fecha), 'Cobrado: ' + FMT.cop(r.cop), `${r.pagos} pagos`, 'Acumulado: ' + FMT.cop(r.acum)])).on('mouseleave', () => tip.hide());
+      .on('mousemove', (ev, r) => tip.show(ev, [FMT.fecha(r.fecha), 'Recaudado: ' + FMT.cop(r.cop), `${r.pagos} pagos`, 'Acumulado: ' + FMT.cop(r.acum)])).on('mouseleave', () => tip.hide());
     const line = d3.line().x((r) => x(r.fecha) + x.bandwidth() / 2).y((r) => y2(r.acum));
     svg.append('path').datum(rows).attr('d', line).style('fill', 'none').style('stroke', PAL.acum).style('stroke-width', 2);
     const ult = rows[rows.length - 1];
@@ -407,21 +443,34 @@
   function celda(tr, txt, cls) { const td = document.createElement('td'); if (cls) td.className = cls; td.textContent = txt; tr.appendChild(td); return td; }
   function filaMensaje(tb, cols, txt) { const tr = document.createElement('tr'); const td = celda(tr, txt); td.colSpan = cols; td.className = 'cdi-empty'; tb.replaceChildren(tr); }
 
+  const colsComparativo = (meses) => [
+    ['Ventas', (r) => FMT.int(r.ventas)], ['Vendido', (r) => FMT.cop(r.bruto_cop)], ['Recaudado', (r) => FMT.cop(r.recaudado_cop)],
+    ['Pendiente', (r) => FMT.cop(r.pendiente_cop)], ['% recaudo', (r) => FMT.pct(r.pct_recaudo)],
+    ...meses.map((mm) => ['Recaudo ' + nombreMes(mm).slice(0, 3), (r) => FMT.cop(r['rec_' + mm])]),
+    ['Inversión', (r) => FMT.cop(r.inversion_cop)], ['ROAS', (r) => FMT.roas(r.roas)], ['Recaudado − inversión', (r) => FMT.cop(r.margen_cop)],
+  ];
+  dash.draw('th-comparativo', (tr) => {
+    const d = dash.data('resumen');
+    if (d.status !== 'ok' || !d.data.length) return;
+    const ths = [['Lanzamiento', ''], ...colsComparativo(d.data[0].meses).map(([t]) => [t, 'n'])].map(([t, c]) => { const th = document.createElement('th'); th.textContent = t; if (c) th.className = c; th.scope = 'col'; return th; });
+    tr.replaceChildren(...ths);
+  });
   dash.draw('tb-comparativo', (tb) => {
     const d = dash.data('resumen');
     if (d.status === 'loading') return;
     if (d.status !== 'ok') { filaMensaje(tb, 12, 'No se pudo calcular el comparativo.'); return; }
-    const mejor = Math.max(...d.data.filter((r) => r.proyecto !== 'total' && r.roas_atribuido !== null).map((r) => r.roas_atribuido));
+    const cols = colsComparativo(d.data[0].meses);
+    const mejor = Math.max(...d.data.filter((r) => r.proyecto !== 'total' && r.roas !== null).map((r) => r.roas));
     tb.replaceChildren(...d.data.map((r) => {
       const tr = document.createElement('tr');
       tr.dataset.key = r.proyecto;
       if (r.proyecto === 'total') tr.className = 'cdi-total'; else { tr.className = 'cdi-click'; tr.tabIndex = 0; tr.addEventListener('click', () => abrir(r.proyecto)); tr.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') abrir(r.proyecto); }); }
-      celda(tr, r.nombre); celda(tr, FMT.fecha(r.inicio)); celda(tr, FMT.fecha(r.fin));
-      celda(tr, FMT.int(r.ventas), 'n'); celda(tr, FMT.int(r.clientes), 'n'); celda(tr, FMT.cop(r.bruto_cop), 'n');
-      celda(tr, FMT.cop(r.cobrado_cop), 'n'); celda(tr, FMT.usd(r.cobrado_usd), 'n');
-      celda(tr, FMT.cop(r.inversion_cop), 'n'); celda(tr, FMT.usd(r.inversion_usd), 'n');
-      const tdR = celda(tr, FMT.roas(r.roas_atribuido), 'n'); if (r.proyecto !== 'total' && r.roas_atribuido === mejor) tdR.classList.add('cdi-good');
-      const tdM = celda(tr, FMT.cop(r.margen_cop), 'n'); tdM.classList.add(r.margen_cop >= 0 ? 'cdi-good' : 'cdi-badv');
+      celda(tr, r.nombre);
+      cols.forEach(([t, f]) => {
+        const td = celda(tr, f(r), 'n');
+        if (t === 'ROAS' && r.proyecto !== 'total' && r.roas === mejor) td.classList.add('cdi-good');
+        if (t === 'Recaudado − inversión') td.classList.add(r.margen_cop >= 0 ? 'cdi-good' : 'cdi-badv');
+      });
       return tr;
     }));
   });
@@ -445,10 +494,9 @@
   function filasDetalle(ventas) {
     const prm = dash.params();
     const p = prm.proyecto || 'total', est = prm.estado || 'Incluida';
-    const desde = prm.desde || '0000-01-01', hasta = prm.hasta || '9999-12-31';
-    const excl = ['Duplicada', 'Devolución', 'Sin soporte', 'Prueba'];
-    return ventas.filter((r) => (p === 'total' || r.proyecto === p) && r.fecha >= desde && r.fecha <= hasta &&
-      (est === 'Todas' || (est === 'Excluidas' ? excl.includes(r.estado) : r.estado === est)))
+    const mes = prm.mes && prm.mes !== 'todo' ? prm.mes : null;
+    const pasa = (r) => (est === 'Todas' ? true : est === 'Excluidas' ? EXCL.includes(r.estado) : est === 'Saldo' ? r.estado === 'Incluida' && Number(r.saldo) > 0 : r.estado === est);
+    return ventas.filter((r) => delProy(p)(r) && enMes(mes)(r) && pasa(r))
       .sort((a, b) => (a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : 0));
   }
   dash.draw('tb-detalle', (tb) => {
@@ -478,11 +526,44 @@
     el.textContent = FMT.int(filasDetalle(d.data).length);
   });
 
+  const LIMITE_PAGOS = 100;
+  function filasPagos(pagos) {
+    const { p, mes } = ctx();
+    return pagosOk(pagos).filter(delProy(p)).filter(enMes(mes)).sort((a, b) => (a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : 0));
+  }
+  dash.draw('tb-pagos', (tb) => {
+    const d = dash.data('pagos');
+    if (d.status === 'loading') return;
+    if (d.status !== 'ok') { filaMensaje(tb, 10, 'No se pudieron cargar los pagos.'); return; }
+    const { aCop, prm } = ctx();
+    let rows = filasPagos(d.data);
+    if (!rows.length) { filaMensaje(tb, 10, 'No hay pagos en este periodo.'); return; }
+    if (prm.filasPag !== 'todas') rows = rows.slice(0, LIMITE_PAGOS);
+    tb.replaceChildren(...rows.map((r) => {
+      const tr = document.createElement('tr');
+      celda(tr, FMT.fecha(r.fecha)); celda(tr, r.id); celda(tr, r.fecha_venta ? FMT.fecha(r.fecha_venta) : 'oct o antes');
+      celda(tr, CORTO[r.proyecto] || r.proyecto); celda(tr, r.cliente || '—'); celda(tr, r.closer || '—'); celda(tr, r.medio || '—'); celda(tr, r.moneda);
+      celda(tr, money(r.valor, r.moneda), 'n'); celda(tr, FMT.cop(aCop(r.valor, r.moneda)), 'n');
+      return tr;
+    }));
+  });
+  dash.draw('pag-n', (el) => {
+    const d = dash.data('pagos');
+    el.textContent = d.status === 'ok' ? FMT.int(filasPagos(d.data).length) : '—';
+  });
+
+  dash.draw('vista-titulo', (el) => {
+    const { p, mes } = ctx();
+    el.textContent = p === 'total'
+      ? 'Consolidado ' + (mes ? nombreMes(mes) : 'general')
+      : NOMBRE[p] + (mes ? ' / ' + nombreMes(mes) : '');
+  });
+
   dash.draw('tb-inversiones', (tb) => {
     const d = dash.data('inversiones');
     if (d.status === 'loading') return;
     if (d.status !== 'ok') { filaMensaje(tb, 7, 'No se pudo cargar la inversión.'); return; }
-    const trm = Number(dash.params().trm) || 3495.77;
+    const trm = ctx().trm;
     const rows = PROY.map((id) => d.data.find((r) => r.proyecto === id)).filter(Boolean);
     if (!rows.length) { filaMensaje(tb, 7, 'Aún no hay inversión registrada. Usa el formulario de abajo para agregar la primera.'); return; }
     tb.replaceChildren(...rows.map((r) => {
@@ -496,77 +577,65 @@
   });
 
   // ---------- controles (fuera de los dibujos: solo escuchan y ajustan valores) ----------
-  function abrir(p) {
-    dash.setParams({ proyecto: p, filas: null });
-    try { dash.setLink(p); } catch (e) { /* sin enlace */ }
-  }
+  const enlace = () => { const { p, mes } = ctx(); try { dash.setLink(p + (mes ? '-' + mes : '')); } catch (e) { /* sin enlace */ } };
+  function abrir(p) { dash.setParams({ proyecto: p, filas: null, filasPag: null }); enlace(); }
+  function elegirMes(m) { dash.setParams({ mes: m, filas: null, filasPag: null }); enlace(); }
   document.querySelectorAll('.cdi-tab').forEach((b) => b.addEventListener('click', () => abrir(b.getAttribute('data-proy'))));
-
-  const valido = (el) => el.value && el.validity.valid;
-  document.querySelectorAll('#f-desde').forEach((el) => el.addEventListener('change', () => { if (valido(el)) dash.setParams({ desde: el.value }); }));
-  document.querySelectorAll('#f-hasta').forEach((el) => el.addEventListener('change', () => { if (valido(el)) dash.setParams({ hasta: el.value }); }));
-  document.querySelectorAll('#f-trm').forEach((el) => el.addEventListener('change', () => { const v = Number(el.value); if (v >= 1000 && v <= 10000) dash.setParams({ trm: v }); }));
+  const navMeses = document.querySelector('#meses');
+  if (navMeses) navMeses.addEventListener('click', (ev) => { const b = ev.target.closest('.cdi-mes'); if (b) elegirMes(b.getAttribute('data-mes')); });
   document.querySelectorAll('#f-estado').forEach((el) => el.addEventListener('change', () => dash.setParams({ estado: el.value, filas: null })));
   document.querySelectorAll('#btn-ver-todas').forEach((el) => el.addEventListener('click', () => dash.setParams({ filas: 'todas' })));
   document.querySelectorAll('#btn-ver-menos').forEach((el) => el.addEventListener('click', () => dash.setParams({ filas: null })));
-  document.querySelectorAll('#btn-reset').forEach((el) => el.addEventListener('click', () => { const p = dash.params().proyecto; dash.resetParams(); if (p) dash.setParams({ proyecto: p }); }));
-  document.querySelectorAll('#btn-trm-oficial').forEach((el) => el.addEventListener('click', () => {
-    const t = dash.data('trm');
-    if (t.status === 'ok' && t.data.length) dash.setParams({ trm: Number(t.data[0].trm_cop) });
-  }));
+  document.querySelectorAll('#btn-pagos-todas').forEach((el) => el.addEventListener('click', () => dash.setParams({ filasPag: 'todas' })));
+  document.querySelectorAll('#btn-pagos-menos').forEach((el) => el.addEventListener('click', () => dash.setParams({ filasPag: null })));
 
-  // Formulario de inversión
-  function cargarInversion() {
-    const sel = document.querySelector('#i-proy');
-    if (!sel) return;
-    const d = dash.data('inversiones');
-    const r = d.status === 'ok' ? d.data.find((x) => x.proyecto === sel.value) : null;
-    document.querySelectorAll('#i-monto').forEach((e) => { e.value = r ? r.monto : ''; });
-    document.querySelectorAll('#i-moneda').forEach((e) => { e.value = r ? r.moneda : 'COP'; });
-    document.querySelectorAll('#i-fecha').forEach((e) => { e.value = r && r.fecha ? r.fecha : ''; });
-    document.querySelectorAll('#i-nota').forEach((e) => { e.value = r && r.nota ? r.nota : ''; });
+  // Botones de mes: uno por cada mes con pagos registrados (enero aparecerá solo)
+  function botonesMes(meses) {
+    if (!navMeses || navMeses.dataset.meses === meses.join(',')) return;
+    navMeses.dataset.meses = meses.join(',');
+    navMeses.querySelectorAll('.cdi-mes:not([data-mes="todo"])').forEach((b) => b.remove());
+    meses.forEach((mm) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'cdi-mes'; b.setAttribute('data-mes', mm); b.setAttribute('aria-pressed', 'false');
+      b.textContent = 'Recaudo ' + nombreMes(mm);
+      navMeses.appendChild(b);
+    });
   }
-  document.querySelectorAll('#i-proy').forEach((el) => el.addEventListener('change', cargarInversion));
-  document.querySelectorAll('#form-inversion').forEach((form) => form.addEventListener('submit', async (ev) => {
-    ev.preventDefault();
-    const q = (s) => form.querySelector(s);
-    const proyecto = q('#i-proy').value, monto = Number(q('#i-monto').value);
-    if (!PROY.includes(proyecto) || !(monto >= 0)) return;
-    let ok = true;
-    try {
-      const db = await claude.use('db');
-      await db.doc(`data/finanzas/inversiones/${proyecto}`).set({ proyecto, monto, moneda: q('#i-moneda').value === 'USD' ? 'USD' : 'COP', fecha: q('#i-fecha').value || '', nota: q('#i-nota').value || '' });
-    } catch (e) { ok = false; }
-    document.querySelectorAll('#inv-ok').forEach((p) => { p.hidden = !ok; });
-    document.querySelectorAll('#inv-bad').forEach((p) => { p.hidden = ok; });
-  }));
 
-  // Sincroniza la vista con los filtros
-  let primera = true;
+  // Sincroniza la vista con lo elegido
   dash.onData(() => {
-    const prm = dash.params();
-    const p = prm.proyecto || 'total';
+    const { prm, p, mes } = ctx();
+    const res = dash.data('resumen');
+    if (res.status === 'ok' && res.data.length) {
+      botonesMes(res.data[0].meses);
+      // en un lanzamiento, solo los meses en que ese lanzamiento recibió dinero
+      const fila = res.data.find((r) => r.proyecto === p);
+      document.querySelectorAll('.cdi-mes').forEach((b) => {
+        const mm = b.getAttribute('data-mes');
+        b.hidden = mm !== 'todo' && mm !== mes && fila && !fila['n_' + mm];
+      });
+    }
     document.querySelectorAll('#consolidado').forEach((s) => { s.hidden = p !== 'total'; });
     document.querySelectorAll('#proyecto').forEach((s) => { s.hidden = p === 'total'; });
     document.querySelectorAll('.cdi-solo-vsl').forEach((s) => { s.hidden = p !== 'vsl'; });
+    document.querySelectorAll('.cdi-solo-todo').forEach((s) => { s.hidden = !!mes; });
+    document.querySelectorAll('.cdi-solo-mes').forEach((s) => { s.hidden = !mes; });
     document.querySelectorAll('.cdi-tab').forEach((b) => b.setAttribute('aria-pressed', String(b.getAttribute('data-proy') === p)));
+    document.querySelectorAll('.cdi-mes').forEach((b) => b.setAttribute('aria-pressed', String(b.getAttribute('data-mes') === (mes || 'todo'))));
     const ven = dash.data('ventas');
     const total = ven.status === 'ok' ? filasDetalle(ven.data).length : 0;
     const todas = prm.filas === 'todas';
     document.querySelectorAll('#btn-ver-todas').forEach((b) => { b.hidden = todas || total <= LIMITE_DETALLE; });
     document.querySelectorAll('#btn-ver-menos').forEach((b) => { b.hidden = !todas || total <= LIMITE_DETALLE; });
-    const set = (sel, v) => document.querySelectorAll(sel).forEach((e) => { if (document.activeElement !== e && v !== undefined && v !== null) e.value = String(v); });
-    set('#f-desde', prm.desde); set('#f-hasta', prm.hasta); set('#f-trm', prm.trm); set('#f-estado', prm.estado || 'Incluida');
-    const raiz = document.querySelector('.cdi');
-    if (raiz) { raiz.style.setProperty('--cdi-c-ing', PAL.ing); raiz.style.setProperty('--cdi-c-inv', PAL.inv); }
+    const pag = dash.data('pagos');
+    const totalPag = pag.status === 'ok' ? filasPagos(pag.data).length : 0;
+    const todosPag = prm.filasPag === 'todas';
+    document.querySelectorAll('#btn-pagos-todas').forEach((b) => { b.hidden = todosPag || totalPag <= LIMITE_PAGOS; });
+    document.querySelectorAll('#btn-pagos-menos').forEach((b) => { b.hidden = !todosPag || totalPag <= LIMITE_PAGOS; });
+    document.querySelectorAll('#f-estado').forEach((e) => { if (document.activeElement !== e) e.value = prm.estado || 'Incluida'; });
     document.querySelectorAll('.cdi-sw-ing').forEach((e) => { e.style.background = PAL.ing; });
     document.querySelectorAll('.cdi-sw-inv').forEach((e) => { e.style.background = PAL.inv; });
     document.querySelectorAll('.cdi-sw-acum').forEach((e) => { e.style.background = PAL.acum; });
     PROY.forEach((id, i) => document.querySelectorAll('.cdi-sw-p' + i).forEach((e) => { e.style.background = PAL.proy[i % PAL.proy.length]; }));
-    if (primera && dash.data('inversiones').status === 'ok') { primera = false; cargarInversion(); }
   });
-
-  // Abrir el proyecto del enlace (#vsl, #oct, ...)
-  const h = (location.hash || '').slice(1);
-  if (h && (PROY.includes(h) || h === 'total')) dash.setParams({ proyecto: h });
 })();

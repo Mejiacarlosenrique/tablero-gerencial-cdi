@@ -1,8 +1,8 @@
 {
-  "_instrucciones": "Edita este archivo para cambiar la TRM, la inversión de un proyecto o la fecha de corte (hasta). moneda: COP o USD.",
-  "trm": 3495.77,
-  "trm_fuente": "Superfinanciera, vigente 2026-12-01",
-  "datos_al": "2026-12-01",
+  "_instrucciones": "Edita este archivo para cambiar la TRM o la inversión de un lanzamiento. moneda: COP o USD. El tablero muestra todo el histórico y separa el recaudo por el mes real de cada pago.",
+  "trm": 3468.37,
+  "trm_fuente": "Superfinanciera, vigente 2026-12-03",
+  "datos_al": "2026-12-03",
   "inversiones": [
     {
       "proyecto": "oct",
@@ -39,6 +39,5 @@
       "fecha": "2026-11-01",
       "nota": "Noviembre: workshops 27-30, diagnóstico y webinar (informe por fuente)"
     }
-  ],
-  "hasta": "2026-11-30"
+  ]
 }

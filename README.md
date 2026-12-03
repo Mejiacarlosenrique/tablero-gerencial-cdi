@@ -1,6 +1,6 @@
 # Tablero Gerencial CDI
 
-Tablero de resultados comerciales y financieros de Círculo de Importadores: ventas, ingresos cobrados, inversión en pauta y ROAS por proyecto.
+Tablero de resultados comerciales y financieros de Círculo de Importadores: vendido, recaudado, pendiente, inversión en pauta y ROAS por lanzamiento, con el recaudo separado por el mes real de cada pago.
 
 **Proyectos**
 
@@ -13,11 +13,21 @@ Tablero de resultados comerciales y financieros de Círculo de Importadores: ven
 | Lanzamiento Latam | Closer *Lanzamientos* desde el 26-nov |
 | VSL High Ticket | Pagos de Karen Quintero, Wendy Ortiz, Yeisson Vélez y Lewin Palacios desde el 1-nov |
 
+**Periodo**
+
+| Botón | Qué suma |
+|---|---|
+| Todo el histórico | Todo lo vendido y recaudado desde el inicio (vistas generales) |
+| Recaudo octubre / noviembre / diciembre… | Solo el dinero que entró en ese mes. Aparece un botón por cada mes con pagos |
+
+Una venta de octubre pagada en noviembre sigue siendo del Lanzamiento Octubre, pero su pago cuenta en noviembre. Cada cuota cuenta en el mes en que se recibió. Enlaces directos: `#oct-2026-11`, `#latam-2026-12`, `#total-2026-11`.
+
 **Indicadores**
 
-- **Ventas brutas:** valor total pactado de cada venta incluida.
-- **Ingresos cobrados:** pagos registrados en Sales, sin duplicados, devoluciones ni registros sin soporte.
-- **ROAS:** ingresos cobrados ÷ inversión en pauta.
+- **Total vendido:** valor total pactado de cada venta incluida.
+- **Recaudado (en caja):** pagos registrados en Sales Records con su fecha real de pago, sin duplicados, devoluciones ni registros sin soporte.
+- **Pendiente:** saldo de cuotas que muestra High Ventas. **% recaudo:** recaudado de esas ventas ÷ total vendido.
+- **ROAS:** recaudado ÷ inversión en pauta.
 - Todo se convierte a COP y USD con la TRM de `data/config.json`.
 
 ## Archivos
@@ -33,7 +43,7 @@ Tablero de resultados comerciales y financieros de Círculo de Importadores: ven
 | `data/fuentes.json` | Informe VSL por fuente (workshops, webinar, diagnóstico, orgánico) |
 | `data/grou.json` | Resumen del export de Grou por proyecto (28-oct al 30-nov) |
 | `data/trm.json` | TRM oficial de la Superfinanciera (datos.gov.co) |
-| `data/config.json` | **TRM usada, inversión de cada proyecto y fecha de corte (`hasta`): edítalo aquí** |
+| `data/config.json` | **TRM usada e inversión de cada lanzamiento: edítalo aquí** |
 
 ## Cambiar la inversión o la TRM
 
@@ -56,4 +66,4 @@ El tablero está publicado en GitHub Pages: https://mejiacarlosenrique.github.io
 
 El repositorio y la página son **públicos** e incluyen nombres de clientes y montos: cualquiera con el enlace puede verlos.
 
-Periodo: 29-oct al 30-nov-2026 (datos de Sales al 1-dic-2026).
+Periodo: desde el 29-oct-2026, todo el histórico (datos de Sales al 3-dic-2026, último pago registrado el 2-dic).

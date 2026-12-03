@@ -8,14 +8,15 @@
   try {
     const [ventas, pagos, fuentes, grou, trm, config] = await Promise.all(
       ['ventas.json', 'pagos.json', 'fuentes.json', 'grou.json', 'trm.json', 'config.json'].map(leer));
-    const proyecto = (location.hash || '').slice(1);
+    // Enlaces tipo #oct, #oct-2026-11 o #total-2026-12
+    const [proyecto, ...resto] = (location.hash || '').slice(1).split('-');
+    const mes = resto.join('-');
     dash._start(
       { ventas, pagos, fuentes, grou, trm, inversiones: config.inversiones || [] },
       {
-        trm: Number(config.trm) || 3495.77,
-        desde: '0000-01-01',
-        hasta: config.hasta || '2026-11-30',
+        trm: Number(config.trm) || 3468.37,
         proyecto: ['oct', 'mx', 'bf', 'latam', 'vsl'].includes(proyecto) ? proyecto : 'total',
+        mes: /^\d{4}-\d{2}$/.test(mes) ? mes : 'todo',
         estado: 'Incluida',
       });
   } catch (e) {
