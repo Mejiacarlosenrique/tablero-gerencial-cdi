@@ -245,6 +245,7 @@
         row = d.data[Number(el.getAttribute('data-row') || 0)];
       }
       el.textContent = row ? fmt(row[field]) : '—';
+      if (el.hasAttribute('data-signo')) { const c = el.closest('.cdi-card'); if (c) c.classList.toggle('cdi-neg', !!row && Number(row[field]) < 0); }
     });
   });
 
@@ -444,7 +445,7 @@
   const colsComparativo = (meses) => [
     ['Ventas', (r) => FMT.int(r.ventas)], ['Recaudado', (r) => FMT.cop(r.recaudado_cop)],
     ...meses.map((mm) => ['Recaudo ' + nombreMes(mm).slice(0, 3), (r) => FMT.cop(r['rec_' + mm])]),
-    ['Inversión', (r) => FMT.cop(r.inversion_cop)], ['ROAS', (r) => FMT.roas(r.roas)], ['Recaudado − inversión', (r) => FMT.cop(r.margen_cop)],
+    ['Inversión', (r) => FMT.cop(r.inversion_cop)], ['ROAS', (r) => FMT.roas(r.roas)], ['Ganancia', (r) => FMT.cop(r.margen_cop)],
   ];
   dash.draw('th-comparativo', (tr) => {
     const d = dash.data('resumen');
@@ -466,7 +467,7 @@
       cols.forEach(([t, f]) => {
         const td = celda(tr, f(r), 'n');
         if (t === 'ROAS' && r.proyecto !== 'total' && r.roas === mejor) td.classList.add('cdi-good');
-        if (t === 'Recaudado − inversión') td.classList.add(r.margen_cop >= 0 ? 'cdi-good' : 'cdi-badv');
+        if (t === 'Ganancia') td.classList.add(r.margen_cop >= 0 ? 'cdi-good' : 'cdi-badv');
       });
       return tr;
     }));

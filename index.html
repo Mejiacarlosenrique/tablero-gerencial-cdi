@@ -69,6 +69,7 @@ body { min-height: 100vh; }
 }
 .cdi-card .cdi-sub { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .cdi-card.cdi-hero { background: radial-gradient(420px 200px at 100% 0%, rgba(250,89,0,.26), transparent 60%), var(--glass); border-color: rgba(250,89,0,.28); }
+.cdi-card.cdi-neg .cdi-big { background: none; -webkit-text-fill-color: var(--bad); color: var(--bad); }
 .cdi-card.cdi-hero .cdi-big { font-size: clamp(28px, 3.8vw, 40px); }
 .cdi-card.cdi-roas { background: radial-gradient(360px 180px at 100% 0%, rgba(47,224,138,.14), transparent 60%), var(--glass); }
 .cdi-card.cdi-inv { background: radial-gradient(360px 180px at 100% 0%, rgba(239,188,42,.13), transparent 60%), var(--glass); }
@@ -137,7 +138,7 @@ body { min-height: 100vh; }
 .cdi-vista-titulo { background: linear-gradient(135deg, #fff, #ffd9c4 45%, #EFBC2A); -webkit-background-clip: text; background-clip: text; color: transparent; }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
-<script src="assets/dash-shim.js?v=mes9"></script>
+<script src="assets/dash-shim.js?v=mes10"></script>
 </head>
 <body>
 
@@ -178,12 +179,14 @@ body { min-height: 100vh; }
     <div class="cdi-kpis cdi-solo-todo" id="kpis-consolidado">
       <div class="cdi-card cdi-ing cdi-hero"><span class="cdi-muted">Recaudado</span><span class="cdi-big" data-draw="k-c-rec" data-source="resumen" data-field="recaudado_cop" data-where="proyecto=total" data-fmt="copc">—</span><span class="cdi-sub" data-draw="k-c-recu" data-source="resumen" data-field="recaudado_usd" data-where="proyecto=total" data-fmt="usd">—</span></div>
       <div class="cdi-card cdi-inv"><span class="cdi-muted">Inversión</span><span class="cdi-big" data-draw="k-c-inv" data-source="resumen" data-field="inversion_cop" data-where="proyecto=total" data-fmt="copc">—</span><span class="cdi-sub">en pauta</span></div>
+      <div class="cdi-card cdi-gan"><span class="cdi-muted">Ganancia</span><span class="cdi-big" data-draw="k-c-gan" data-source="resumen" data-field="margen_cop" data-where="proyecto=total" data-fmt="copc" data-signo>—</span><span class="cdi-sub">recaudado − inversión</span></div>
       <div class="cdi-card cdi-roas"><span class="cdi-muted">ROAS</span><span class="cdi-big" data-draw="k-c-roas" data-source="resumen" data-field="roas" data-where="proyecto=total" data-fmt="roas">—</span><span class="cdi-sub">recaudado ÷ inversión</span></div>
       <div class="cdi-card"><span class="cdi-muted">Pagos recibidos</span><span class="cdi-big" data-draw="k-c-pag" data-source="resumen" data-field="pagos" data-where="proyecto=total" data-fmt="int">—</span><span class="cdi-sub">de <span data-draw="k-c-cli" data-source="resumen" data-field="clientes" data-where="proyecto=total" data-fmt="int">—</span> clientes</span></div>
     </div>
     <div class="cdi-kpis cdi-solo-mes" id="kpis-consolidado-mes">
       <div class="cdi-card cdi-ing cdi-hero"><span class="cdi-muted">Recaudado</span><span class="cdi-big" data-draw="k-cm-rec" data-source="resumen" data-field="rec_mes_cop" data-where="proyecto=total" data-fmt="copc">—</span><span class="cdi-sub" data-draw="k-cm-recu" data-source="resumen" data-field="rec_mes_usd" data-where="proyecto=total" data-fmt="usd">—</span></div>
       <div class="cdi-card cdi-inv"><span class="cdi-muted">Inversión</span><span class="cdi-big" data-draw="k-cm-inv" data-source="resumen" data-field="inv_mes_cop" data-where="proyecto=total" data-fmt="copc">—</span><span class="cdi-sub">en pauta durante el mes</span></div>
+      <div class="cdi-card cdi-gan"><span class="cdi-muted">Ganancia</span><span class="cdi-big" data-draw="k-cm-gan" data-source="resumen" data-field="margen_mes_cop" data-where="proyecto=total" data-fmt="copc" data-signo>—</span><span class="cdi-sub">recaudado − inversión</span></div>
       <div class="cdi-card cdi-roas"><span class="cdi-muted">ROAS</span><span class="cdi-big" data-draw="k-cm-roas" data-source="resumen" data-field="roas_mes" data-where="proyecto=total" data-fmt="roas">—</span><span class="cdi-sub">recaudado ÷ inversión</span></div>
       <div class="cdi-card"><span class="cdi-muted">Pagos recibidos</span><span class="cdi-big" data-draw="k-cm-pag" data-source="resumen" data-field="pagos_mes" data-where="proyecto=total" data-fmt="int">—</span><span class="cdi-sub"><span data-draw="k-cm-vant" data-source="resumen" data-field="rec_mes_ant_cop" data-where="proyecto=total" data-fmt="copc">—</span> de ventas de meses anteriores</span></div>
     </div>
@@ -220,12 +223,14 @@ body { min-height: 100vh; }
     <div class="cdi-kpis cdi-solo-todo" id="kpis-proyecto">
       <div class="cdi-card cdi-ing cdi-hero"><span class="cdi-muted">Recaudado</span><span class="cdi-big" data-draw="k-p-rec" data-source="sel" data-field="recaudado_cop" data-row="0" data-fmt="copc">—</span><span class="cdi-sub" data-draw="k-p-recu" data-source="sel" data-field="recaudado_usd" data-row="0" data-fmt="usd">—</span></div>
       <div class="cdi-card cdi-inv"><span class="cdi-muted">Inversión</span><span class="cdi-big" data-draw="k-p-inv" data-source="sel" data-field="inversion_cop" data-row="0" data-fmt="copc">—</span><span class="cdi-sub">en pauta</span></div>
+      <div class="cdi-card cdi-gan"><span class="cdi-muted">Ganancia</span><span class="cdi-big" data-draw="k-p-gan" data-source="sel" data-field="margen_cop" data-row="0" data-fmt="copc" data-signo>—</span><span class="cdi-sub">recaudado − inversión</span></div>
       <div class="cdi-card cdi-roas"><span class="cdi-muted">ROAS</span><span class="cdi-big" data-draw="k-p-roas" data-source="sel" data-field="roas" data-row="0" data-fmt="roas">—</span><span class="cdi-sub">recaudado ÷ inversión</span></div>
       <div class="cdi-card"><span class="cdi-muted">Pagos recibidos</span><span class="cdi-big" data-draw="k-p-pag" data-source="sel" data-field="pagos" data-row="0" data-fmt="int">—</span><span class="cdi-sub">de <span data-draw="k-p-cli" data-source="sel" data-field="clientes" data-row="0" data-fmt="int">—</span> clientes</span></div>
     </div>
     <div class="cdi-kpis cdi-solo-mes" id="kpis-proyecto-mes">
       <div class="cdi-card cdi-ing cdi-hero"><span class="cdi-muted">Recaudado</span><span class="cdi-big" data-draw="k-pm-rec" data-source="sel" data-field="rec_mes_cop" data-row="0" data-fmt="copc">—</span><span class="cdi-sub" data-draw="k-pm-recu" data-source="sel" data-field="rec_mes_usd" data-row="0" data-fmt="usd">—</span></div>
       <div class="cdi-card cdi-inv"><span class="cdi-muted">Inversión</span><span class="cdi-big" data-draw="k-pm-inv" data-source="sel" data-field="inv_mes_cop" data-row="0" data-fmt="copc">—</span><span class="cdi-sub">en pauta durante el mes</span></div>
+      <div class="cdi-card cdi-gan"><span class="cdi-muted">Ganancia</span><span class="cdi-big" data-draw="k-pm-gan" data-source="sel" data-field="margen_mes_cop" data-row="0" data-fmt="copc" data-signo>—</span><span class="cdi-sub">recaudado − inversión</span></div>
       <div class="cdi-card cdi-roas"><span class="cdi-muted">ROAS</span><span class="cdi-big" data-draw="k-pm-roas" data-source="sel" data-field="roas_mes" data-row="0" data-fmt="roas">—</span><span class="cdi-sub">recaudado ÷ inversión</span></div>
       <div class="cdi-card"><span class="cdi-muted">Pagos recibidos</span><span class="cdi-big" data-draw="k-pm-pag" data-source="sel" data-field="pagos_mes" data-row="0" data-fmt="int">—</span><span class="cdi-sub"><span data-draw="k-pm-vant" data-source="sel" data-field="rec_mes_ant_cop" data-row="0" data-fmt="copc">—</span> de ventas de meses anteriores</span></div>
     </div>
@@ -360,13 +365,14 @@ body { min-height: 100vh; }
       <li><b>Inversión y ROAS del mes:</b> solo la inversión hecha en ese mes (la del Lanzamiento Octubre es de octubre). ROAS del mes = recaudado en el mes ÷ inversión del mes.</li>
       <li><b>VSL High Ticket por mes:</b> se mira como un mes independiente, sin acumulado, total generado ni pendiente.</li>
       <li><b>Recaudo acumulado al cierre:</b> todo lo recaudado desde el inicio hasta el último día del mes elegido.</li>
-      <li><b>ROAS:</b> recaudado ÷ inversión en pauta. <b>Recaudado − inversión</b> no descuenta comisiones ni otros costos.</li>
+      <li><b>ROAS:</b> recaudado ÷ inversión en pauta.</li>
+      <li><b>Ganancia:</b> recaudado − inversión en pauta. No descuenta comisiones de Grou ni otros costos.</li>
       <li><b>Conversión:</b> todo se pasa a pesos y a dólares con la TRM de <code>data/config.json</code>, no con la del día de cada pago.</li>
       <li><b>Lanzamientos:</b> Octubre son las ventas del closer Lanzamientos del 29-oct al 25-nov; Latam, las del mismo closer desde el 26-nov; México y Black Friday, por su closer; VSL High Ticket, los pagos de Karen Quintero, Wendy Ortiz, Yeisson Vélez y Lewin Palacios desde el 1-nov.</li>
     </ul>
   </details>
 </div>
-<script src="assets/app.js?v=mes9"></script>
-<script src="assets/main.js?v=mes9"></script>
+<script src="assets/app.js?v=mes10"></script>
+<script src="assets/main.js?v=mes10"></script>
 </body>
 </html>
